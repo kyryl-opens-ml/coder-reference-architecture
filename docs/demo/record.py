@@ -252,9 +252,13 @@ async def take(out: pathlib.Path) -> None:
         page = await context.new_page()
         await rec.watch(page)
 
+        signed_in = False
         try:
             # 1. One template.
             await page.goto(coder + "/templates", wait_until="networkidle")
+            if "/login" in page.url:
+                sys.exit("Coder did not accept the token: it sent the browser to its sign-in page. Nothing was recorded.")
+            signed_in = True
             await rec.show(page)
             rec.scene("One template for the whole team: the product, six coding agents, and the walls around them.")
             await page.wait_for_timeout(2200)
@@ -357,9 +361,11 @@ async def take(out: pathlib.Path) -> None:
             rec.scene("Every model call went through the gateway on this workspace's own key. This is its bill.")
             await report.wait_for_timeout(6000)
         finally:
-            # Keep what was recorded even when a step fails: a partial take still renders, and shows where it stopped.
-            rec.scene("")
-            rec.save()
+            # Keep what was recorded even when a step fails: a partial take still renders, and shows where it
+            # stopped. A take that never got past the sign-in page has nothing worth the last take's place.
+            if signed_in:
+                rec.scene("")
+                rec.save()
             await browser.close()
     print("take saved:", out, f"({len(rec.frames)} frames, {len(rec.scenes)} scenes)")
 

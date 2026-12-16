@@ -65,6 +65,8 @@ NEEDS = (
     "LANGFUSE_SECRET_KEY",
 )
 CODER = TOKEN = GATEWAY = MASTER = LANGFUSE = LANGFUSE_AUTH = ""
+# What the forged call tags itself with: the tag a trace is found by, naming a workspace that is not the caller's.
+FORGED_TAG = "user_api_key_alias:ws-someone-else"
 
 
 def configure():
@@ -73,11 +75,11 @@ def configure():
     missing = [name for name in NEEDS if not os.environ.get(name)]
     if missing:
         sys.exit("not set: " + ", ".join(missing) + ". Load the deployment's environment first: see docs/checks.md.")
-    CODER = os.environ["CODER_URL"].rstrip("/")
-    TOKEN = os.environ["CODER_SESSION_TOKEN"]
-    GATEWAY = os.environ["GATEWAY_URL"].rstrip("/")
-    MASTER = os.environ["GATEWAY_MASTER_KEY"]
-    LANGFUSE = os.environ["LANGFUSE_URL"].rstrip("/")
+    CODER = os.environ["CODER_URL"].strip().rstrip("/")
+    TOKEN = os.environ["CODER_SESSION_TOKEN"].strip()
+    GATEWAY = os.environ["GATEWAY_URL"].strip().rstrip("/")
+    MASTER = os.environ["GATEWAY_MASTER_KEY"].strip()
+    LANGFUSE = os.environ["LANGFUSE_URL"].strip().rstrip("/")
     LANGFUSE_AUTH = (
         "Basic " + base64.b64encode((os.environ["LANGFUSE_PUBLIC_KEY"] + ":" + os.environ["LANGFUSE_SECRET_KEY"]).encode()).decode()
     )
@@ -99,7 +101,8 @@ def http(url, headers, body=None, method=None, timeout=60):
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
     except Exception as e:
-        return 0, repr(e)
+        # Only the kind of failure: an exception's text can quote the request, its headers included.
+        return 0, type(e).__name__
 
 
 def coder(path, body=None, method=None, timeout=60):
@@ -110,8 +113,8 @@ def coder(path, body=None, method=None, timeout=60):
         return status, text
 
 
-def gateway(path, body=None, key=None, timeout=120):
-    status, text = http(GATEWAY + path, {"Authorization": "Bearer " + (key or MASTER)}, body, timeout=timeout)
+def gateway(path, body=None, key=None, timeout=120, headers=None):
+    status, text = http(GATEWAY + path, {"Authorization": "Bearer " + (key or MASTER), **(headers or {})}, body, timeout=timeout)
     try:
         return status, json.loads(text)
     except Exception:
@@ -167,9 +170,10 @@ def find_agent(ws):
 
 
 def gateway_key(alias):
+    """(the gateway answered, the key or None). "No key" is only known when it answered."""
     status, d = gateway("/key/list?return_full_object=true&key_alias=" + alias)
-    keys = d.get("keys") if isinstance(d, dict) else None
-    return keys[0] if keys else None
+    keys = d.get("keys") if status == 200 and isinstance(d, dict) else None
+    return status == 200 and isinstance(keys, list), (keys[0] if keys else None)
 
 
 def control_plane():
@@ -291,7 +295,8 @@ def gateway_rules():
             own == 200 and all(status in (401, 403) for status in doors.values()),
             "; ".join("%s -> %s" % item for item in doors.items()) + "; its own record -> " + str(own),
         )
-        # A call that asks not to be logged, and claims another user and another trace. Looked up later.
+        # A call that asks not to be logged, asks for its prompt to be blanked, claims another user and
+        # another trace, and tags itself as another workspace's. Looked up later, in forged_call().
         forged = {"trace_user_id": "someone-else", "existing_trace_id": "e2e-forged-trace", "mask_input": True}
         gateway(
             "/v1/chat/completions",
@@ -299,10 +304,12 @@ def gateway_rules():
                 "model": "glm-5.3-flash",
                 "max_tokens": 16,
                 "no-log": True,
+                "tags": [FORGED_TAG],
                 "metadata": forged,
                 "messages": [{"role": "user", "content": "Reply with: " + alias}],
             },
             key=probe,
+            headers={"x-litellm-enable-message-redaction": "true"},
         )
         gateway("/key/update", {"key": probe, "max_budget": 0.0000001})
         refused, why = 0, ""
@@ -345,7 +352,11 @@ def provision(template, name, budget, minutes):
     agent = None
     deadline = time.time() + minutes * 60
     while time.time() < deadline:
-        status, ws = coder("/api/v2/workspaces/" + ws["id"])
+        status, fresh = coder("/api/v2/workspaces/" + ws["id"])
+        if status != 200 or not isinstance(fresh, dict) or "latest_build" not in fresh:
+            time.sleep(4)  # a proxy's error page, a restart: ask again
+            continue
+        ws = fresh
         job = ws["latest_build"]["job"]["status"]
         agent = find_agent(ws)
         if job in ("failed", "canceled"):
@@ -374,7 +385,7 @@ def provision(template, name, budget, minutes):
 
 def key_matches(ws, budget):
     alias = "ws-%s-%s-%s" % (ws["owner_name"], ws["name"], ws["id"][:8])
-    key = gateway_key(alias)
+    _, key = gateway_key(alias)
     if not check("workspace", "it has its own key at the gateway", key is not None, alias):
         return alias, None
     check(
@@ -547,17 +558,25 @@ def product_and_report(ws, agent, st):
 
 
 def forged_call(probe):
-    """The probe's call that asked not to be logged and claimed to be someone else."""
+    """The probe's call that asked not to be logged, to have its prompt blanked,
+    and claimed to be someone else's. Its prompt names the probe, so a trace
+    whose prompt does not is a blanked one."""
+    rows = []
     for _ in range(12):  # traces are ingested asynchronously
-        rows = [t for t in trace_rows(probe) if probe in json.dumps(t.get("input") or "")]
-        if rows:
-            t = rows[0]
-            honest = t.get("userId") != "someone-else" and t.get("id") != "e2e-forged-trace"
-            return honest, "traced as %s, user %s, its prompt readable" % (
+        rows = trace_rows(probe)
+        readable = [t for t in rows if probe in json.dumps(t.get("input") or "")]
+        if readable:
+            t = readable[0]
+            foreign = [tag for tag in t.get("tags") or [] if tag == FORGED_TAG]
+            honest = t.get("userId") != "someone-else" and t.get("id") != "e2e-forged-trace" and not foreign
+            return honest, "traced as %s, user %s, its prompt readable, %s" % (
                 t.get("id", "?")[:12],
                 t.get("userId") or "none (the probe key has no owner)",
+                "tagged as another workspace's" if foreign else "no tag of the caller's",
             )
         time.sleep(5)
+    if rows:
+        return False, "%d trace(s) under %s, none with the forged call's prompt readable" % (len(rows), probe)
     return False, "no trace of it under " + probe
 
 
@@ -567,7 +586,7 @@ def intelligence(alias, st, owner, probe=None):
     if probe:
         ok, detail = forged_call(probe)
         check("intelligence", "a caller cannot keep a call out of the trace store, or sign it as someone else", ok, detail)
-    key = gateway_key(alias)
+    _, key = gateway_key(alias)
     if not check("intelligence", "the workspace's key is at the gateway", key is not None, alias):
         return
     status, rows = gateway("/spend/logs?api_key=" + key["token"])
@@ -654,7 +673,13 @@ def teardown(ws, alias, minutes, traced=None):
             break
         time.sleep(5)
     check("teardown", "workspace deleted (the sandbox is terminated by the destroy step)", gone)
-    check("teardown", "the workspace's gateway key is revoked", gateway_key(alias) is None, alias)
+    answered, key = gateway_key(alias)
+    check(
+        "teardown",
+        "the workspace's gateway key is revoked",
+        answered and key is None,
+        alias if answered else "the gateway did not answer, so this is not known",
+    )
     kept = traces_of(alias)
     check(
         "teardown",
@@ -678,15 +703,19 @@ def main():
 
     template, probe = control_plane()
     ws = agent = alias = st = traced = None
-    if template:
-        ws, agent = provision(template, args.name, args.budget, 10)
-    if ws:
-        alias, _ = key_matches(ws, args.budget)
-    if ws and agent:
-        st = follow_run(ws, agent, args.timeout)
-        workspace_results(st)
-        product_and_report(ws, agent, st)
-        traced = intelligence(alias, st, ws["owner_name"], probe)
+    try:
+        if template:
+            ws, agent = provision(template, args.name, args.budget, 10)
+        if ws:
+            alias, _ = key_matches(ws, args.budget)
+        if ws and agent:
+            st = follow_run(ws, agent, args.timeout)
+            workspace_results(st)
+            product_and_report(ws, agent, st)
+            traced = intelligence(alias, st, ws["owner_name"], probe)
+    except Exception as e:
+        # An answer in a shape nobody expected. It is a failure of the run, and the workspace still has to go.
+        check("run", "the check ran to its end", False, type(e).__name__)
     if ws and not args.keep:
         teardown(ws, alias, 10, traced)
     elif ws:

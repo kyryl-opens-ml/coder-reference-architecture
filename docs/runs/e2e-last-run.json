@@ -1,14 +1,14 @@
 {
- "at": "2026-12-16T02:17:46-0500",
+ "at": "2026-12-16T02:39:28-0500",
  "coder": "https://coder-production-482595f1.up.railway.app",
  "gateway": "https://gateway-production-ca220e35.up.railway.app",
  "langfuse": "https://langfuse-web-production-c06a8780.up.railway.app",
- "workspace": "e2e-1216-0212",
+ "workspace": "e2e-1216-0233",
  "traces": {
   "traces": 7,
-  "calls": 28,
-  "cost": 0.576158648,
-  "sample": "https://langfuse-web-production-c06a8780.up.railway.app/project/coder-workspaces/traces/dde1634b4a96469caf883990ee75c7c2"
+  "calls": 33,
+  "cost": 0.514997267999,
+  "sample": "https://langfuse-web-production-c06a8780.up.railway.app/project/coder-workspaces/traces/3995401aa77b412c9bd17887ca717ba6"
  },
  "checks": [
   {
@@ -33,7 +33,7 @@
    "part": "control plane",
    "check": "template librechat-modal is published",
    "ok": true,
-   "detail": "active version 4ae723a0"
+   "detail": "active version 9366e202"
   },
   {
    "part": "control plane",
@@ -67,7 +67,7 @@
   },
   {
    "part": "workspace",
-   "check": "workspace e2e-1216-0212 accepted by Coder",
+   "check": "workspace e2e-1216-0233 accepted by Coder",
    "ok": true,
    "detail": ""
   },
@@ -81,13 +81,13 @@
    "part": "workspace",
    "check": "the workspace's agent dialed out to the control plane",
    "ok": true,
-   "detail": "connected 9 s after create, agent v2.39.4+abe6ed4"
+   "detail": "connected 46 s after create, agent v2.39.4+abe6ed4"
   },
   {
    "part": "workspace",
    "check": "it has its own key at the gateway",
    "ok": true,
-   "detail": "ws-deploy-e2e-1216-0212-48c5595e"
+   "detail": "ws-deploy-e2e-1216-0233-40fabeb6"
   },
   {
    "part": "workspace",
@@ -135,7 +135,7 @@
    "part": "workspace",
    "check": "the product opens behind Coder's sign-in, under the workspace's own path",
    "ok": true,
-   "detail": "HTTP 200, pages are based at /@deploy/e2e-1216-0212.main/apps/librechat/"
+   "detail": "HTTP 200, pages are based at /@deploy/e2e-1216-0233.main/apps/librechat/"
   },
   {
    "part": "workspace",
@@ -159,31 +159,31 @@
    "part": "workspace",
    "check": "each delivery has its cost and its diff on the report",
    "ok": true,
-   "detail": "T1 by claude: $0.2879, 1 file(s); T2 by codex: $0.0981, 1 file(s); T3 by opencode: $0.1901, 1 file(s)"
+   "detail": "T1 by claude: $0.2477, 1 file(s); T2 by codex: $0.0388, 1 file(s); T3 by opencode: $0.2168, 1 file(s)"
   },
   {
    "part": "intelligence",
    "check": "a caller cannot keep a call out of the trace store, or sign it as someone else",
    "ok": true,
-   "detail": "traced as a20d789db80a, user none (the probe key has no owner), its prompt readable"
+   "detail": "traced as 4d32b5560e4e, user none (the probe key has no owner), its prompt readable, no tag of the caller's"
   },
   {
    "part": "intelligence",
    "check": "the workspace's key is at the gateway",
    "ok": true,
-   "detail": "ws-deploy-e2e-1216-0212-48c5595e"
+   "detail": "ws-deploy-e2e-1216-0233-40fabeb6"
   },
   {
    "part": "intelligence",
    "check": "every model call of the run is in the gateway's spend log",
    "ok": true,
-   "detail": "28 calls logged, 26 with cost"
+   "detail": "33 calls logged, 31 with cost"
   },
   {
    "part": "intelligence",
    "check": "spend is metered against the workspace's daily budget",
    "ok": true,
-   "detail": "$0.5762 of $5"
+   "detail": "$0.5150 of $5"
   },
   {
    "part": "intelligence",
@@ -201,25 +201,25 @@
    "part": "intelligence",
    "check": "prompts are kept with the spend log",
    "ok": true,
-   "detail": "26 of 26 rows carry the request"
+   "detail": "31 of 31 rows carry the request"
   },
   {
    "part": "intelligence",
    "check": "the workspace page shows the gateway's number, not its own tally",
    "ok": true,
-   "detail": "workspace reported $0.5761; gateway now says $0.5762"
+   "detail": "workspace reported $0.5150; gateway now says $0.5150"
   },
   {
    "part": "intelligence",
    "check": "every model call of the run is traced in Langfuse under the workspace's key",
    "ok": true,
-   "detail": "28 calls in 7 traces, $0.5762; e.g. https://langfuse-web-production-c06a8780.up.railway.app/project/coder-workspaces/traces/dde1634b4a96469caf883990ee75c7c2"
+   "detail": "33 calls in 7 traces, $0.5150; e.g. https://langfuse-web-production-c06a8780.up.railway.app/project/coder-workspaces/traces/3995401aa77b412c9bd17887ca717ba6"
   },
   {
    "part": "intelligence",
    "check": "each trace names its owner, workspace, harness and ticket: one trace per delivery",
    "ok": true,
-   "detail": "traces named claude, codex, opencode; user deploy; session ws-deploy-e2e-1216-0212-48c5595e"
+   "detail": "traces named claude, codex, opencode; user deploy; session ws-deploy-e2e-1216-0233-40fabeb6"
   },
   {
    "part": "teardown",
@@ -231,13 +231,13 @@
    "part": "teardown",
    "check": "the workspace's gateway key is revoked",
    "ok": true,
-   "detail": "ws-deploy-e2e-1216-0212-48c5595e"
+   "detail": "ws-deploy-e2e-1216-0233-40fabeb6"
   },
   {
    "part": "teardown",
    "check": "the run's traces outlive the workspace",
    "ok": true,
-   "detail": "28 calls still in Langfuse"
+   "detail": "33 calls still in Langfuse"
   }
  ],
  "workspace_status": {
@@ -248,8 +248,8 @@
    "model": "kimi-k3.1-pro",
    "run_mode": "autonomous",
    "routing": "off",
-   "product_url": "https://coder-production-482595f1.up.railway.app/@deploy/e2e-1216-0212.main/apps/librechat",
-   "workspace": "e2e-1216-0212",
+   "product_url": "https://coder-production-482595f1.up.railway.app/@deploy/e2e-1216-0233.main/apps/librechat",
+   "workspace": "e2e-1216-0233",
    "owner": "deploy"
   },
   "plan": [
@@ -300,18 +300,18 @@
     "check_exit": 0,
     "agent_exit": 0,
     "reason": "",
-    "seconds": 81,
-    "ts": 1797405254,
-    "cost": 0.2879,
-    "calls": 9,
+    "seconds": 91,
+    "ts": 1797406558,
+    "cost": 0.2477,
+    "calls": 13,
     "files": [
      {
       "file": "docs/agent-notes/save-message.md",
-      "added": "18",
+      "added": "48",
       "removed": "0"
      }
     ],
-    "summary": "- Created `docs/agent-notes/save-message.md`.\n- Documented the MongoDB write path: `BaseClient.saveMessageToDatabase` \u2192 `savePrivateTextMessage` \u2192 data-schemas `saveMessage` \u2192 `writeMessage` \u2192 `Message.findOneAndUpdate` with upsert, including exact line references and model wiring.\n- Verified `test -s /opt/LibreChat/docs/agent-notes/save-message.md` exits **0**.\n- No product code changed; no commit created.",
+    "summary": "- Created `docs/agent-notes/save-message.md`.\n- Documented the complete chat persistence path, identifying `saveMessage` and `writeMessage` in `packages/data-schemas/src/methods/message.ts`, including exact MongoDB write line references and alternate save paths.\n- Verified `test -s /opt/LibreChat/docs/agent-notes/save-message.md` exits **0**.\n- No product code changed and no commit created.",
     "check_by": "workspace",
     "check_note": ""
    },
@@ -326,18 +326,18 @@
     "check_exit": 0,
     "agent_exit": 0,
     "reason": "",
-    "seconds": 42,
-    "ts": 1797405297,
-    "cost": 0.0981,
-    "calls": 5,
+    "seconds": 27,
+    "ts": 1797406585,
+    "cost": 0.0388,
+    "calls": 4,
     "files": [
      {
       "file": "scripts/demo-smoke.sh",
-      "added": "37",
+      "added": "11",
       "removed": "0"
      }
     ],
-    "summary": "- Added executable `scripts/demo-smoke.sh:1` with bounded health checks for LibreChat on `:3080` and a MongoDB ping on `:27017`.\n- Verified `bash /opt/LibreChat/scripts/demo-smoke.sh` exits **0**.\n- No commit created.",
+    "summary": "- Created executable `scripts/demo-smoke.sh:1` with bounded checks for LibreChat on port 3080 and MongoDB on port 27017.\n- Verified `bash /opt/LibreChat/scripts/demo-smoke.sh` exits `0` with: `LibreChat and MongoDB are up.`",
     "check_by": "workspace",
     "check_note": ""
    },
@@ -352,25 +352,25 @@
     "check_exit": 0,
     "agent_exit": 0,
     "reason": "",
-    "seconds": 126,
-    "ts": 1797405423,
-    "cost": 0.1901,
-    "calls": 10,
+    "seconds": 135,
+    "ts": 1797406721,
+    "cost": 0.2168,
+    "calls": 12,
     "files": [
      {
       "file": "STACK.md",
-      "added": "32",
+      "added": "21",
       "removed": "0"
      }
     ],
-    "summary": "- Created `/opt/LibreChat/STACK.md` documenting:\n  - LibreChat on `localhost:3080`\n  - MongoDB on `127.0.0.1:27017/LibreChat`\n  - The LLM gateway on `127.0.0.1:8099/_h/librechat/v1`\n- Included service roles, active processes, configuration sources, model routing, and the request path.\n- Verified LibreChat responds with HTTP 200.\n- Ran the acceptance check `grep -qi mongodb /opt/LibreChat/STACK.md`; it exited **0**.\n\nNo product configuration or running services were changed, and no commit was made.",
+    "summary": "Created `/opt/LibreChat/STACK.md` with sections documenting:\n\n- **LibreChat:** host process, port, configuration, and service connections.\n- **MongoDB:** local listener, database URI, and persistence role.\n- **LLM gateway:** proxy process, OpenAI-compatible endpoint, credential handling, models, and request flow.\n\nVerified the acceptance command `grep -qi mongodb /opt/LibreChat/STACK.md` exits `0`. No product code, checks, or running services were changed; nothing was committed.",
     "check_by": "workspace",
     "check_note": ""
    }
   ],
   "current": null,
   "checks": {
-   "ts": 1797405424,
+   "ts": 1797406723,
    "checks": [
     {
      "check": "product",
@@ -380,7 +380,7 @@
     {
      "check": "gateway",
      "ok": true,
-     "detail": "key ws-deploy-e2e-1216-0212-48c5595e, $0.5761 of $5 per 1d; a model call answered 200"
+     "detail": "key ws-deploy-e2e-1216-0233-40fabeb6, $0.5150 of $5 per 1d; a model call answered 200"
     },
     {
      "check": "allowlist",
@@ -406,7 +406,7 @@
   },
   "spend": {
    "ok": true,
-   "spend": 0.5761485839999999,
+   "spend": 0.514987204,
    "budget": 5.0,
    "budget_duration": "1d",
    "budget_reset_at": "2026-12-17T00:00:00+00:00",
@@ -416,9 +416,9 @@
     "qwen3.8-max",
     "glm-5.3-flash"
    ],
-   "key_alias": "ws-deploy-e2e-1216-0212-48c5595e",
+   "key_alias": "ws-deploy-e2e-1216-0233-40fabeb6",
    "owner": "deploy",
-   "calls": 26,
+   "calls": 31,
    "refused_or_failed": 1,
    "throttled_retries": 0,
    "gateway": "gateway-production-ca220e35.up.railway.app"
@@ -449,7 +449,7 @@
    "scripts/demo-smoke.sh"
   ],
   "product": "200",
-  "product_url": "https://coder-production-482595f1.up.railway.app/@deploy/e2e-1216-0212.main/apps/librechat",
+  "product_url": "https://coder-production-482595f1.up.railway.app/@deploy/e2e-1216-0233.main/apps/librechat",
   "product_login": {
    "email": "demo@librechat.local",
    "password": "(not recorded)"
@@ -467,6 +467,6 @@
    "node: v22.23.5",
    "mongod: v7.0.50"
   ],
-  "stamp": "3-3---PASS-1797405424"
+  "stamp": "3-3---PASS-1797406723"
  }
 }

@@ -35,7 +35,7 @@ not.
 
 The same walk, as slides with screenshots of a run: [`getting-started/`](getting-started/index.html).
 
-**Last run: 2026-12-16, 37 of 38 checks passed in 310 s** (record:
+**Last run: 2026-12-16, 37 of 38 checks passed in 331 s** (record:
 [`runs/e2e-last-run.json`](runs/e2e-last-run.json)), after the control plane
 was redeployed from this repository, the workspace image rebuilt with its
 versions pinned ([what is and what is not](deploy.md#moving-a-version)), and
@@ -43,12 +43,12 @@ four checks added that each try a door a review had found open:
 
 | Part | What the run showed |
 |---|---|
-| Control plane | Coder v2.39.4, the gateway and Langfuse v3.227.1 answer. Sign-in is by password only: no GitHub or OIDC door. The gateway refuses an off-list model (403) and an over-budget key (`budget_exceeded`). A key made the way a workspace's is gets 403 on minting a key, deleting one, listing keys, reading the spend log and listing people, and can read its own record. **Failed: only the active template version can make a workspace.** Two old versions are still usable, kept by two stopped workspaces from before the move (`admin/lc-demo`, `demo/test`); 39 unused ones are archived. |
-| A workspace | Agent connected 9 s after create. Its own key at the gateway: $5 per day, owner `deploy`, the template's four models, the route limit. Live checks 6/6: product, gateway key, allowlist, boundary, no provider route, no model key in any process's environment. |
-| The plan, unattended | T1 by Claude Code (81 s, $0.29), T2 by Codex (42 s, $0.10), T3 by OpenCode (126 s, $0.19): each first round, on the real LibreChat checkout, each with its diff on the Report. Plan verdict PASS. 8 egress attempts denied and logged, 17 allowed. |
+| Control plane | Coder v2.39.4, the gateway and Langfuse v3.227.1 answer. Sign-in is by password only: no GitHub or OIDC door. The gateway refuses an off-list model (403) and an over-budget key (`budget_exceeded`). A key made the way a workspace's is gets 403 on minting a key, deleting one, listing keys, reading the spend log and listing people, and can read its own record. **Failed: only the active template version can make a workspace.** Two old versions are still usable, kept by two stopped workspaces from before the move (`admin/lc-demo`, `demo/test`); 40 unused ones are archived. |
+| A workspace | Agent connected 46 s after create. Its own key at the gateway: $5 per day, owner `deploy`, the template's four models, the route limit. Live checks 6/6: product, gateway key, allowlist, boundary, no provider route, no model key in any process's environment. |
+| The plan, unattended | T1 by Claude Code (91 s, $0.25), T2 by Codex (27 s, $0.04), T3 by OpenCode (135 s, $0.22): each first round, on the real LibreChat checkout, each with its diff on the Report. Plan verdict PASS. 8 egress attempts denied and logged, 17 allowed. |
 | The product and the page | LibreChat opens behind Coder's sign-in under the workspace's own path; its one account signs in and its models come through the gateway; all 10 buttons' icons load; OpenHands has a saved, active model profile that points at the workspace's proxy. |
-| Intelligence | A call that asked not to be logged, claimed another user and named another trace to append to is in the trace store all the same, under its own key, with its prompt readable. 28 calls in the gateway's spend log for the workspace's key, 26 of them with cost and all 26 with the prompt kept, in all three API shapes (Messages, Responses, Chat Completions). The workspace's Report, the gateway and Langfuse agree on $0.58 (to a hundredth of a cent). In Langfuse the 28 calls are 7 traces, the three deliveries' named claude, codex and opencode, each with its ticket, its owner and its workspace. |
-| Teardown | Workspace deleted; its key revoked; its 28 traced calls still in Langfuse. |
+| Intelligence | A call that asked not to be logged, asked by a header for its prompt to be blanked, claimed another user, named another trace to append to and tagged itself as another workspace's is in the trace store all the same, under its own key and no other, with its prompt readable. 33 calls in the gateway's spend log for the workspace's key, 31 of them with cost and all 31 with the prompt kept, in all three API shapes (Messages, Responses, Chat Completions). The workspace's Report, the gateway and Langfuse agree on $0.515 (to a hundredth of a cent). In Langfuse the 33 calls are 7 traces, the three deliveries' named claude, codex and opencode, each with its ticket, its owner and its workspace. |
+| Teardown | Workspace deleted; its key revoked; its 33 traced calls still in Langfuse. |
 
 The failed check is the reason the check exists. An old version of the
 template is an old set of walls (those two reset a person's cap to the

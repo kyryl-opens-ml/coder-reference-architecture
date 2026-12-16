@@ -137,7 +137,8 @@ def test_workspace_limit(metadata, default, expected):
 
 
 @pytest.mark.parametrize(
-    ("metadata", "default"), [({}, "two"), ({}, "2.5"), ({"max_workspaces": "x"}, "3"), ({"max_workspaces": [1]}, None)]
+    ("metadata", "default"),
+    [({}, "two"), ({}, "2.5"), ({}, "inf"), ({}, "nan"), ({"max_workspaces": "x"}, "3"), ({"max_workspaces": [1]}, None)],
 )
 def test_a_limit_that_cannot_be_read_stops_the_start(metadata, default):
     with pytest.raises(SystemExit) as stop:
@@ -257,3 +258,12 @@ def test_a_failure_to_connect_does_not_print_the_key(monkeypatch):
     with pytest.raises(SystemExit) as stop:
         gateway_key.call("/user/info")
     assert "sk-very-secret" not in str(stop.value) and "ValueError" in str(stop.value)
+
+
+def test_a_refusal_that_quotes_a_key_is_not_repeated_in_the_build_log():
+    """The gateway's 401 names the key it was given, shortened, and its hash; a member reads this output."""
+    refusal = '{"error":{"message":"Invalid proxy server token passed. Received API Key = sk-...AbCd, Key Hash (Token) =%s"}}' % ("a1" * 32)
+    with pytest.raises(SystemExit) as stop:
+        gateway_key.must("reading the owner", 401, refusal)
+    said = str(stop.value)
+    assert "HTTP 401" in said and "Invalid proxy server token" in said and "AbCd" not in said and "a1a1" not in said

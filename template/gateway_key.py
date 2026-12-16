@@ -35,6 +35,7 @@ Env (delete): KEY_ALIAS
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -72,9 +73,18 @@ def call(path: str, body: dict | None = None) -> tuple[int, str]:
         sys.exit(f"gateway_key: could not reach the gateway ({type(e).__name__})")
 
 
+# A gateway's refusal quotes the key it was given, shortened, and that key's hash.
+_KEYISH = re.compile(r"sk-[A-Za-z0-9._-]+|\b[0-9a-f]{32,}\b")
+
+
+def plain(text: str) -> str:
+    """A gateway's answer fit for a member's build log: nothing of a key in it."""
+    return _KEYISH.sub("(removed)", text)[:300]
+
+
 def must(step: str, status: int, text: str) -> None:
     if status != 200:
-        sys.exit(f"gateway_key: {step} failed: HTTP {status} {text[:300]}")
+        sys.exit(f"gateway_key: {step} failed: HTTP {status} {plain(text)}")
 
 
 def workspace_limit(metadata: dict, default: str | None) -> int | None:
@@ -91,7 +101,7 @@ def workspace_limit(metadata: dict, default: str | None) -> int | None:
             number = float(value)
             if number != int(number):
                 raise ValueError(value)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # OverflowError: "inf"
             sys.exit(f"gateway_key: {where} is {value!r}, not a whole number. Refusing to start a workspace without a limit.")
         return max(0, int(number))
     return None

@@ -313,6 +313,32 @@ def test_keys_that_could_not_be_revoked_are_said_so(world, capsys):
     assert "0 of 1 key(s) revoked" in io.out and "revoking keys (by name): HTTP 500 db down" in io.err
 
 
+def test_a_gateway_that_does_not_answer_does_not_stop_the_other_steps(world, monkeypatch, capsys):
+    """The account is suspended, the gateway times out: the workspaces must still go, and the run must say what did not."""
+    w = world(
+        users=[{"username": "jane-doe"}],
+        people={"jane-doe": person([{"key_alias": "ws-jane-doe-a-1", "token": "h1"}])},
+        workspaces=[a_workspace("jane-doe", "a", status="running")],
+    )
+
+    def silent(path, body=None):
+        raise SystemExit("could not reach gateway.example.invalid: TimeoutError")
+
+    monkeypatch.setattr(access, "gateway", silent)
+    with pytest.raises(SystemExit, match="again"):
+        access.cmd_revoke(ns(username="jane-doe"))
+    io = capsys.readouterr()
+    assert w.users["jane-doe"]["status"] == "suspended" and w.did("coder", "POST", "/workspaces/ws-a/builds")
+    assert "account suspended" in io.out and "1 of 1 workspace(s) being deleted" in io.out and "budget" not in io.out
+    assert "NOT FINISHED" in io.err and "gateway: reading the person: could not reach gateway.example.invalid: TimeoutError" in io.err
+
+
+def test_a_refusal_that_quotes_a_key_is_not_repeated():
+    refusal = {"error": {"message": "Invalid proxy server token passed. Received API Key = sk-...AbCd, Key Hash (Token) =" + "a1" * 32}}
+    said = access.why(refusal)
+    assert "AbCd" not in said and "a1a1" not in said and "Invalid proxy server token" in said
+
+
 def test_a_workspace_that_is_starting_is_cancelled_and_deleted(world, monkeypatch):
     w = world(
         users=[{"username": "jane-doe"}],

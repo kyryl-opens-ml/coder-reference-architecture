@@ -58,8 +58,8 @@ env: ## Build work/demo.env from the Railway project (needs RAILWAY_TOKEN; adds 
 deploy: ## Redeploy the control plane's two images (coder, gateway) to Railway
 	$(WITH_ENV) python3 scripts/railway_api.py healthcheck coder /healthz
 	$(WITH_ENV) python3 scripts/railway_api.py healthcheck gateway /health/liveliness
-	$(WITH_ENV) railway up control-plane/coder --path-as-root --service coder --detach
-	$(WITH_ENV) railway up control-plane/gateway --path-as-root --service gateway --detach
+	$(WITH_ENV) python3 scripts/railway_api.py up coder control-plane/coder
+	$(WITH_ENV) python3 scripts/railway_api.py up gateway control-plane/gateway
 	$(WITH_ENV) python3 scripts/railway_api.py wait coder
 	$(WITH_ENV) python3 scripts/railway_api.py wait gateway
 

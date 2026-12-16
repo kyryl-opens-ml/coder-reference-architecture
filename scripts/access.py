@@ -101,8 +101,17 @@ def gateway(path: str, body: dict | None = None) -> tuple[int, dict | list]:
     return http(env("GATEWAY_URL") + path, {"Authorization": "Bearer " + env("GATEWAY_MASTER_KEY")}, body)
 
 
+# A gateway's refusal quotes the key it was given, shortened, and that key's hash.
+_KEYISH = re.compile(r"sk-[A-Za-z0-9._-]+|\b[0-9a-f]{32,}\b")
+
+
 def why(out: dict | list) -> str:
-    """What a failed answer says, with the field-by-field reasons Coder gives."""
+    """What a failed answer says, with the field-by-field reasons Coder gives
+    and nothing of a key."""
+    return _KEYISH.sub("(removed)", _why(out))
+
+
+def _why(out: dict | list) -> str:
     if not isinstance(out, dict):
         return str(out)[:300]
     error = out.get("error")
@@ -311,9 +320,17 @@ def cmd_revoke(args: argparse.Namespace) -> None:
         raise SystemExit(f"{username} is an owner; this command is for invited members")
     failed: list[str] = []
 
+    def reach(call, *args, **kwargs) -> tuple[int, dict | list]:
+        """A call that cannot end the revoke: a service that does not answer
+        is one failed step, and the steps after it are still tried."""
+        try:
+            return call(*args, **kwargs)
+        except SystemExit as stop:
+            return 0, {"message": str(stop)}
+
     def step(what: str, status: int, out: dict | list, ok: tuple[int, ...] = (200,)) -> bool:
         if status not in ok:
-            failed.append(f"{what}: HTTP {status} {why(out)}")
+            failed.append(f"{what}: " + (f"HTTP {status} " if status else "") + why(out))
         return status in ok
 
     done: list[str] = []  # what is true now, for the line printed at the end
@@ -321,19 +338,19 @@ def cmd_revoke(args: argparse.Namespace) -> None:
     # 1. The account: no sign-in and no new workspace from now on.
     suspended = user.get("status") == "suspended"
     if not suspended:
-        status, out = coder("/users/%s/status/suspend" % user["id"], method="PUT")
+        status, out = reach(coder, "/users/%s/status/suspend" % user["id"], method="PUT")
         suspended = step("coder: suspending the account", status, out)
     if suspended:
         done.append("account suspended")
 
     # 2. The gateway: no budget and no workspace, whatever key turns up later; then the keys themselves.
     revoked = 0
-    status, info = gateway("/user/info?user_id=" + urllib.parse.quote(username))
+    status, info = reach(gateway, "/user/info?user_id=" + urllib.parse.quote(username))
     if status == 404:
         done.append("nothing held at the gateway")  # never started a workspace
     elif step("gateway: reading the person", status, info):
         metadata = {**((info.get("user_info") or {}).get("metadata") or {}), "cap_source": OPERATOR, "max_workspaces": 0}
-        status, out = gateway("/user/update", {"user_id": username, "max_budget": 0, "metadata": metadata})
+        status, out = reach(gateway, "/user/update", {"user_id": username, "max_budget": 0, "metadata": metadata})
         if step("gateway: setting the budget and the workspace limit to zero", status, out):
             done.append("budget and workspace limit zero")
         keys = info.get("keys") or []
@@ -341,7 +358,7 @@ def cmd_revoke(args: argparse.Namespace) -> None:
         unnamed = [k["token"] for k in keys if not k.get("key_alias") and k.get("token")]
         for what, field, ids in (("by name", "key_aliases", named), ("unnamed", "keys", unnamed)):
             if ids:
-                status, out = gateway("/key/delete", {field: ids})
+                status, out = reach(gateway, "/key/delete", {field: ids})
                 if step(f"gateway: revoking keys ({what})", status, out, ok=(200, 404)):  # 404: gone in the meantime
                     revoked += len(ids)
         done.append(f"{revoked} of {len(named) + len(unnamed)} key(s) revoked")
@@ -359,12 +376,12 @@ def cmd_revoke(args: argparse.Namespace) -> None:
             if build.get("transition") == "delete" and build.get("status") in ("pending", "running", "deleting"):
                 deleting += 1  # on its way out already
                 continue
-            status, out = coder("/workspaces/%s/builds" % w["id"], {"transition": "delete"})
+            status, out = reach(coder, "/workspaces/%s/builds" % w["id"], {"transition": "delete"})
             if status == 409 and build.get("id"):
                 # A build is in flight (a start, most likely). Cancel it and ask once more.
-                coder("/workspacebuilds/%s/cancel" % build["id"], method="PATCH")
+                reach(coder, "/workspacebuilds/%s/cancel" % build["id"], method="PATCH")
                 time.sleep(5)
-                status, out = coder("/workspaces/%s/builds" % w["id"], {"transition": "delete"})
+                status, out = reach(coder, "/workspaces/%s/builds" % w["id"], {"transition": "delete"})
             if step(f"coder: deleting workspace {w['name']}", status, out, ok=(201,)):
                 deleting += 1
         done.append(f"{deleting} of {len(theirs)} workspace(s) being deleted")

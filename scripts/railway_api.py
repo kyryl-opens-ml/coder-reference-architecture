@@ -7,6 +7,8 @@ do with a project token, and what the other scripts here read from the project.
 
   railway_api.py services                      every service: deployment status, volumes, domain
   railway_api.py status <service>              latest deployment status, or "missing"
+  railway_api.py up <service> <dir>            upload a directory as the service's next deployment;
+                                               returns once Railway has registered it (needs the CLI)
   railway_api.py wait <service> [minutes]      wait until the latest deployment succeeds or fails
   railway_api.py volume <service> <mountPath>  create and attach a volume (skips one already mounted)
   railway_api.py deploy <service>              start a deployment (an image service created with
@@ -18,6 +20,7 @@ Env: RAILWAY_TOKEN (a project token).
 
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -29,7 +32,7 @@ DONE = {"SUCCESS", "FAILED", "CRASHED", "REMOVED", "SKIPPED"}
 
 def gql(query: str, variables: dict | None = None) -> dict:
     """One GraphQL call. Exits with the API's message on an error."""
-    token = os.environ.get("RAILWAY_TOKEN")
+    token = (os.environ.get("RAILWAY_TOKEN") or "").strip()
     if not token:
         raise SystemExit("RAILWAY_TOKEN is not set (a Railway project token)")
     req = urllib.request.Request(
@@ -46,6 +49,9 @@ def gql(query: str, variables: dict | None = None) -> dict:
             out = json.loads(r.read())
     except urllib.error.HTTPError as e:
         raise SystemExit(f"railway: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}") from None
+    except Exception as e:
+        # Only the kind of failure: an exception's text can quote the request, the token included.
+        raise SystemExit(f"railway: could not reach the API: {type(e).__name__}") from None
     if out.get("errors"):
         raise SystemExit("railway: " + json.dumps(out["errors"])[:600])
     return out["data"]
@@ -137,6 +143,22 @@ def logs(deployment_id: str, kind: str = "deploymentLogs", limit: int = 2000) ->
     return [line["message"] for line in log_rows(deployment_id, kind, limit)]
 
 
+def up(name: str, directory: str, minutes: float = 3) -> str:
+    """Upload a directory as the service's next deployment and return that
+    deployment's id. `railway up --detach` can come back before Railway shows
+    the new deployment as the latest one, and a `wait` started in that gap
+    would report the old deployment's SUCCESS."""
+    before = service(name)[1]["deployment"]
+    subprocess.run(["railway", "up", directory, "--path-as-root", "--service", name, "--detach"], check=True)
+    deadline = time.time() + minutes * 60
+    while time.time() < deadline:
+        latest = service(name)[1]["deployment"]
+        if latest and latest != before:
+            return latest
+        time.sleep(5)
+    raise SystemExit(f"railway: no new deployment of {name} appeared within {minutes:g} minutes of the upload")
+
+
 def wait(name: str, minutes: float = 15) -> str:
     """Poll until the service's latest deployment reaches an end state."""
     deadline = time.time() + minutes * 60
@@ -160,6 +182,8 @@ def main() -> None:
     elif cmd == "status":
         _, rows = services()
         print(next((r["status"] for r in rows if r["name"] == args[0]), "missing"))
+    elif cmd == "up":
+        print("deployment", up(args[0], args[1]), "registered for", args[0])
     elif cmd == "wait":
         status = wait(args[0], float(args[1]) if len(args) > 1 else 15)
         print(status)

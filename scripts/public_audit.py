@@ -14,9 +14,10 @@ searches all of it for every secret the project holds:
               (a query string can carry a token) and upstream errors
 
 A secret is the value of any variable whose name says so (key, secret,
-password, token, salt, auth, credential, private, dsn, cookie, webhook), the
-password inside any variable that is a URL, and any value that has the shape
-of a key whatever its variable is called. Each one is searched for as it is,
+password, token, salt, auth, credential, private, dsn, cookie, webhook: a
+webhook's address counts, other addresses do not), the password inside any
+variable that is a URL, and any value that has the shape of a key whatever
+its variable is called. Each one is searched for as it is,
 URL-encoded, and base64-encoded.
 
 It also looks for key-shaped text that matches no variable (a program
@@ -30,7 +31,7 @@ usage: public_audit.py [--days N] [--json FILE] [--accept-personal-data]
 exit:  0  nothing secret found, and no personal data (or it was accepted)
        1  a secret, a key-shaped value, or personal data that was not accepted
        2  the audit could not do its job (it found no secrets to look for, or
-          read no lines): that is not a pass
+          read no log lines): that is not a pass
 
 Env:   RAILWAY_TOKEN (a project token)
 """
@@ -51,6 +52,8 @@ import railway_api  # noqa: E402
 SECRET_NAME = re.compile(r"KEY|SECRET|PASS|TOKEN|SALT|AUTH|CREDENTIAL|PRIVATE|DSN|COOKIE|WEBHOOK|SIGNING|LICEN[CS]E", re.I)
 # Railway's own identifiers and public names: long, but not secret.
 NOT_SECRET = re.compile(r"^RAILWAY_|_ID$|_URL$|_DOMAIN$|_HOST$|_ENDPOINT$|PUBLIC_KEY$|ACCESS_KEY_ID$|DISABLE|ENABLE", re.I)
+# A webhook's address is the secret itself, though its variable is named like an address.
+ALWAYS_SECRET = re.compile(r"WEBHOOK", re.I)
 KEY_SHAPED = [
     ("a key starting sk-", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
     ("a router key", re.compile(r"\bydc-sk-[A-Za-z0-9_-]{16,}")),
@@ -83,6 +86,10 @@ def forms(value: str) -> dict[str, str]:
     return out
 
 
+def secret_by_name(name: str) -> bool:
+    return bool(ALWAYS_SECRET.search(name) or (SECRET_NAME.search(name) and not NOT_SECRET.search(name)))
+
+
 def secrets_of(services: list[dict], skipped: list[str] | None = None) -> dict[str, set[str]]:
     """Every form of every secret value in the project, and the variables that hold it.
     Names of variables that look secret but are too short to search for go to `skipped`."""
@@ -109,7 +116,7 @@ def secrets_of(services: list[dict], skipped: list[str] | None = None) -> dict[s
             if password:
                 add(urllib.parse.unquote(password), where + " (the password in it)")
                 add(password, where + " (the password in it)")
-            elif (SECRET_NAME.search(name) and not NOT_SECRET.search(name)) or any(p.search(value) for _, p in KEY_SHAPED):
+            elif secret_by_name(name) or any(p.search(value) for _, p in KEY_SHAPED):
                 add(value, where)
     return found
 
@@ -134,12 +141,14 @@ class Scan:
         self.any_secret = re.compile("|".join(re.escape(s) for s in sorted(secrets, key=len, reverse=True))) if secrets else None
         self.findings: dict[tuple, int] = {}
         self.personal: dict[tuple, int] = {}
-        self.lines = 0
+        self.lines = 0  # everything searched
+        self.log_lines = 0  # the part of it that is a log: an audit that read none has shown nothing
 
-    def text(self, service: str, source: str, text: str) -> None:
+    def text(self, service: str, source: str, text: str, log: bool = True) -> None:
         if not text:
             return
         self.lines += 1
+        self.log_lines += log
         if self.any_secret:
             for match in self.any_secret.finditer(text):
                 for variable in sorted(self.secrets[match.group(0)]):
@@ -148,7 +157,7 @@ class Scan:
         rest = self.any_secret.sub("", text) if self.any_secret else text
         for label, pattern in KEY_SHAPED:
             for match in pattern.finditer(rest):
-                shape = "%s (%s…, %d characters)" % (label, match.group(0)[:6], len(match.group(0)))
+                shape = "%s (%d characters)" % (label, len(match.group(0)))  # none of the text itself
                 key = ("key-shaped", service, source, shape)
                 self.findings[key] = self.findings.get(key, 0) + 1
         if EMAIL.search(text):
@@ -191,8 +200,8 @@ def verdict(scan: Scan, secrets: dict, accept_personal: bool) -> tuple[int, str]
     """The exit code and the line that explains it."""
     if not secrets:
         return 2, "NOT A PASS: no secret was found among the variables, so there was nothing to look for. Is this the right token?"
-    if not scan.lines:
-        return 2, "NOT A PASS: nothing was read. An audit that read no lines has shown nothing."
+    if not scan.log_lines:
+        return 2, "NOT A PASS: no log line was read. An audit that read no logs has shown nothing. Can this token read them?"
     if scan.findings:
         return 1, "FOUND: something secret is readable outside the variables. Fix it before the project is public."
     if scan.personal and not accept_personal:
@@ -225,6 +234,7 @@ def main() -> None:
         f"Deployments older than each service's last {DEPLOYMENTS}: their build and deploy logs were not read one by one.",
         "A variable Railway has sealed: its value is not given to this script, so it cannot be searched for.",
         "A secret changed before it was printed in a way other than URL-encoding or base64 (a hash, a slice, a pair joined with a colon).",
+        "Any environment of the project other than the one this token belongs to.",
         "What a viewer sees: check the project in a private browser window after switching it.",
     ]
     if skipped:
@@ -234,9 +244,9 @@ def main() -> None:
         )
     for row in services:
         for source, value in (("start command", row["start_command"]), ("image", row["image"]), ("health check", row["healthcheck"])):
-            scan.text(row["name"], source, value or "")
+            scan.text(row["name"], source, value or "", log=False)
         for domain in row["domains"]:
-            scan.text(row["name"], "domain", domain)
+            scan.text(row["name"], "domain", domain, log=False)
         for deployment in railway_api.deployments(ids, row["id"], DEPLOYMENTS):
             for kind, source in (("buildLogs", "build log"), ("deploymentLogs", "deploy log")):
                 rows = railway_api.log_rows(deployment["id"], kind, PAGE)
@@ -259,7 +269,10 @@ def main() -> None:
     read, oldest, complete = stream(ids["environmentId"], args.days, scan, names)
     if not complete:
         not_covered.append(f"The log stream before {oldest[:10]}: the walk stopped after {PAGES * PAGE} lines without reaching --days.")
-    print(f"Read {scan.lines} lines and settings; the log stream goes back to {oldest[:10] or 'nothing'} ({read} lines)")
+    print(
+        f"Read {scan.log_lines} log lines and {scan.lines - scan.log_lines} settings; "
+        f"the log stream goes back to {oldest[:10] or 'nothing'} ({read} lines)"
+    )
 
     print()
     if scan.findings:
@@ -288,6 +301,7 @@ def main() -> None:
                     "exit": code,
                     "verdict": line,
                     "lines": scan.lines,
+                    "log_lines": scan.log_lines,
                     "stream_back_to": oldest,
                     "secret_variables": sorted(held),
                     "findings": [

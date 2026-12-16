@@ -16,7 +16,11 @@ Identity comes from the key, so a workspace cannot pass for another one.
 For the same reason everything a caller could say about its own trace is
 removed first: the fields the trace logger would take from the request's
 metadata (which trace to append to, whether to hide the prompt, who the user
-is), and the `no-log` switch that would keep the call out of the store.
+is), the `no-log` switch that would keep the call out of the store, the
+headers that would blank the prompt in it, and any tags: a tag is how a
+trace is found by workspace, so a caller's own tag could file its calls
+under another workspace's name. The tags of a trace are the ones written
+here and the two the gateway adds from the key.
 The harness and ticket are labels the workspace's own proxy adds as headers
 (x-workspace-harness, x-workspace-ticket): useful for reading cost by harness
 and by ticket, not proof of anything. They are cut down to a short, plain
@@ -52,15 +56,34 @@ _CALLER_TRACE_KEYS = (
 )
 
 
+# Request headers that ask the gateway to keep the prompt and the answer out of the trace.
+_REDACTION_HEADERS = ("litellm-enable-message-redaction", "x-litellm-enable-message-redaction")
+
+_BAGS = ("litellm_metadata", "metadata")
+
+
+def _drop_headers(headers, unwanted):
+    if isinstance(headers, dict):
+        for name in [k for k in headers if isinstance(k, str) and unwanted(k.lower())]:
+            del headers[name]
+
+
 def _strip_caller_claims(data):
     """Remove what a caller put in the request to steer its own trace."""
-    for switch in ("no-log", "no_log"):
+    for switch in ("no-log", "no_log", "tags"):
         data.pop(switch, None)
-    for name in ("metadata", "litellm_metadata"):
+    request = data.get("proxy_server_request")
+    copies = [request.get("headers") if isinstance(request, dict) else None]
+    for name in _BAGS:
         bag = data.get(name)
         if isinstance(bag, dict):
             for key in _CALLER_TRACE_KEYS:
                 bag.pop(key, None)
+            # The proxy copies the request's headers into the metadata, and
+            # the trace logger reads the redaction switch from that copy.
+            copies.append(bag.get("headers"))
+    for headers in copies:
+        _drop_headers(headers, lambda name: name in _REDACTION_HEADERS)
 
 
 def _label(value, default):
@@ -76,22 +99,27 @@ def _headers(data):
     headers = request.get("headers") if isinstance(request, dict) else None
     if not isinstance(headers, dict):
         return {}
-    for name in [k for k in headers if isinstance(k, str) and k.lower().startswith("langfuse_")]:
-        del headers[name]
+    _drop_headers(headers, lambda name: name.startswith("langfuse_"))
     return {str(k).lower(): v for k, v in headers.items()}
 
 
 def _metadata(data):
-    """The dict the proxy already filled with the key's details: `litellm_metadata`
-    on the Anthropic Messages route, `metadata` everywhere else."""
-    for name in ("litellm_metadata", "metadata"):
-        value = data.get(name)
-        if isinstance(value, dict) and ("user_api_key_alias" in value or "user_api_key_hash" in value):
-            return value
-    value = data.get("metadata")
-    if not isinstance(value, dict):
-        value = data["metadata"] = {}
-    return value
+    """The dicts the trace logger may read: the one the proxy filled with the
+    key's details (`litellm_metadata` on the Anthropic Messages route,
+    `metadata` everywhere else). A caller can send the other one with
+    look-alike details, and nothing here can tell which the proxy wrote, so
+    the attribution goes into every one that carries a key's details."""
+    bags = [
+        value
+        for value in (data.get(name) for name in _BAGS)
+        if isinstance(value, dict) and ("user_api_key_alias" in value or "user_api_key_hash" in value)
+    ]
+    if not bags:
+        value = data.get("metadata")
+        if not isinstance(value, dict):
+            value = data["metadata"] = {}
+        bags = [value]
+    return bags
 
 
 class WorkspaceAttribution(CustomLogger):
@@ -99,34 +127,34 @@ class WorkspaceAttribution(CustomLogger):
         try:
             _strip_caller_claims(data)
             headers = _headers(data)
-            meta = _metadata(data)
             harness = _label(headers.get("x-workspace-harness"), "unlabelled")
             ticket = _label(headers.get("x-workspace-ticket"), "")
             owner = getattr(user_api_key_dict, "user_id", None)
             alias = getattr(user_api_key_dict, "key_alias", None)
 
-            meta["trace_name"] = harness
-            if owner:
-                meta["trace_user_id"] = str(owner)
-            if alias:
-                meta["session_id"] = str(alias)
             # Without an id of its own, a trace takes the session's, and every
             # call of a workspace lands in one endless trace. A delivery (one
             # harness on one ticket, started at one moment) is one trace; any
             # other call is its own.
             run = _label(headers.get("x-workspace-run"), "")
             if ticket:
-                meta["trace_id"] = uuid.uuid5(uuid.NAMESPACE_URL, "/".join((str(alias), harness, ticket, run))).hex
+                trace_id = uuid.uuid5(uuid.NAMESPACE_URL, "/".join((str(alias), harness, ticket, run))).hex
             else:
-                meta["trace_id"] = str(data.get("litellm_call_id") or uuid.uuid4())
-            tags = [t for t in (meta.get("tags") or []) if isinstance(t, str)]
-            tags.append("harness:" + harness)
+                trace_id = str(data.get("litellm_call_id") or uuid.uuid4())
+            tags = ["harness:" + harness]
             if ticket:
                 tags.append("ticket:" + ticket)
             model = data.get("model")
             if isinstance(model, str) and model:
                 tags.append("model:" + _label(model, "unknown"))
-            meta["tags"] = tags
+            for meta in _metadata(data):
+                meta["trace_name"] = harness
+                if owner:
+                    meta["trace_user_id"] = str(owner)
+                if alias:
+                    meta["session_id"] = str(alias)
+                meta["trace_id"] = trace_id
+                meta["tags"] = list(tags)  # never the caller's: see the top of this file
         except Exception:  # noqa: S110
             # Attribution must never cost anyone a model call.
             pass

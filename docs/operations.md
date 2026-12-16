@@ -39,9 +39,15 @@ or open the gateway's or the trace store's UI, which have logins of their own.
 | `access.py limit USERNAME [--cap USD] [--workspaces N]` | Changes one person's limits. |
 | `access.py revoke USERNAME` | Suspends the account, sets the person's budget and workspace limit to zero at the gateway, revokes their keys, and deletes their workspaces (which ends the sandboxes). Their traces and spend records stay. Refuses to touch an owner. |
 
-`revoke` tries every step even when one fails, says which one failed, and
-exits 1; running it again is safe. A gateway that does not answer is never
-read as "this person has no keys".
+`revoke` tries every step even when one fails or a service does not answer,
+says which one failed, and exits 1; running it again is safe. A gateway that
+does not answer is never read as "this person has no keys".
+
+A person's limits are held at the gateway under their Coder username. A
+member cannot change their own username (Coder 2.39 lets only an owner or a
+user admin do it; checked on the hosted demo), so a cap cannot be left behind
+by renaming. If you rename someone yourself, their limits stay with the old
+name: run `access.py limit` for the new one.
 
 Coder writes an account's email address into its audit log, which is part of
 the service's output. With `--alias-email` the account is made under
@@ -146,7 +152,7 @@ was seen, never a value, and ends with what the run did not cover.
 |---|---|
 | 0 | Nothing secret found, and no personal data (or you accepted it) |
 | 1 | A secret or a key-shaped value is readable, or the logs carry email or IP addresses and you have not passed `--accept-personal-data` |
-| 2 | The audit could not do its job: it found no secret to look for, or read no line. That is not a pass |
+| 2 | The audit could not do its job: it found no secret to look for, or read no log line. That is not a pass |
 
 Three more things the code here does so that the logs stay clean:
 

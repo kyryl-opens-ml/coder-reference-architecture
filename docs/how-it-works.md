@@ -96,9 +96,10 @@ harness ──▶ gateway proxy ──▶ coder-gateway (Railway) ──▶ api.
   are labels the workspace's proxy adds, good for reading cost, not proof.
   A call that carries tags or trace headers of its own has them refused or
   removed, and so has one that names a trace to append to, asks for its
-  prompt to be hidden, or asks not to be logged at all: it cannot show up
-  under another workspace's name, and it cannot stay out of the store. The traces
-  stay after the workspace is deleted.
+  prompt to be hidden (in its body or by a header), or asks not to be logged
+  at all: it cannot show up under another workspace's name, and it cannot
+  stay out of the store. `make e2e` sends such a call each run and reads its
+  trace back. The traces stay after the workspace is deleted.
 - **A throttled call is retried before the harness hears of it.** Every
   workspace reaches the provider through the gateway's one key, and the
   provider throttles that key in bursts. The workspace's proxy waits and

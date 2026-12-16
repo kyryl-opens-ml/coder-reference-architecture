@@ -207,6 +207,14 @@ that the change held.
     `make e2e` now tries each door instead of trusting it: 34 checks became
     38. One of the four failed as soon as it was strict, on two forgotten
     workspaces: see [checks.md](checks.md).
+
+    And closing a door once is not knowing it is closed. A second review,
+    after the fix, found two more ways into the same room: a request header
+    that blanks the prompt in the trace, and tags in the request's body,
+    which filed a call under another workspace's name. Both worked against
+    the live gateway. The gateway's own setting against a caller's tags
+    refuses them in a header and lets them through in the body. The check
+    now sends one call that tries all of them at once.
 17. **Taking access away must fail closed.** The first `revoke` asked the
     gateway for a person's keys and read any answer but 200 as "this person
     has no keys". A gateway that was down for a second would have left every

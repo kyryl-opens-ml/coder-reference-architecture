@@ -124,7 +124,7 @@ e2e` checks a deployment from outside, through public APIs: it creates a
 workspace, lets three harnesses deliver a plan unattended, then verifies the
 walls, the product, the bill in three places and the teardown.
 
-**Last run: 2026-12-16, 37 of 38 checks in 310 seconds, $0.58 of model
+**Last run: 2026-12-16, 37 of 38 checks in 331 seconds, $0.52 of model
 spend**, after redeploying the control plane from this repository. The one
 that failed is a finding, not a flake: two stopped workspaces from before
 the move keep two old template versions usable. The record is

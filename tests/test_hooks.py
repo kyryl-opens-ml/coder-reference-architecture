@@ -96,9 +96,59 @@ def test_a_call_with_no_label_is_still_attributed():
     assert "harness:unlabelled" in meta["tags"]
 
 
-def test_attribution_never_costs_a_call():
-    """Tags that are not a list make the hook raise inside; the call must go on untouched."""
-    data = {"model": "x", "metadata": {"user_api_key_alias": "a", "tags": 5}, "proxy_server_request": {"headers": {}}}
+def test_a_caller_cannot_tag_its_own_trace():
+    """A trace is found by its tags, so a caller's tag could file a call under another workspace."""
+    data = {
+        "model": "m",
+        "tags": ["user_api_key_alias:ws-someone-else"],
+        "metadata": {"user_api_key_alias": "ws-ava-one-12345678", "tags": ["user_api_key_alias:ws-someone-else", "x"]},
+        "proxy_server_request": {"headers": {"x-workspace-harness": "codex"}},
+    }
+    key = types.SimpleNamespace(user_id="ava", key_alias="ws-ava-one-12345678")
+    out = asyncio.run(hooks.workspace_attribution.async_pre_call_hook(key, None, data, "completion"))
+    assert "tags" not in out
+    assert out["metadata"]["tags"] == ["harness:codex", "model:m"]
+
+
+def test_a_caller_cannot_blank_its_prompt_in_the_trace():
+    """The proxy copies the request's headers into the metadata; the logger reads the switch from the copy."""
+    switch = {"X-LiteLLM-Enable-Message-Redaction": "true", "litellm-enable-message-redaction": "true"}
+    data = {
+        "model": "m",
+        "metadata": {"user_api_key_alias": "a", "headers": {**switch, "user-agent": "codex"}},
+        "litellm_metadata": {"headers": dict(switch)},
+        "proxy_server_request": {"headers": {**switch, "x-workspace-harness": "codex"}},
+    }
     key = types.SimpleNamespace(user_id="ava", key_alias="a")
-    assert asyncio.run(hooks.workspace_attribution.async_pre_call_hook(key, None, data, "completion")) is data
-    assert data["metadata"]["tags"] == 5  # proof the hook did stop half-way
+    out = asyncio.run(hooks.workspace_attribution.async_pre_call_hook(key, None, data, "completion"))
+    assert out["metadata"]["headers"] == {"user-agent": "codex"}
+    assert out["litellm_metadata"]["headers"] == {}
+    assert out["proxy_server_request"]["headers"] == {"x-workspace-harness": "codex"}
+
+
+def test_a_look_alike_metadata_cannot_draw_the_attribution_away():
+    """On the chat route the proxy fills `metadata`; a caller's own `litellm_metadata` must not get it instead."""
+    data = {
+        "model": "m",
+        "metadata": {"user_api_key_alias": "ws-ava-one-12345678"},
+        "litellm_metadata": {"user_api_key_alias": "ws-someone-else"},
+        "proxy_server_request": {"headers": {"x-workspace-harness": "codex"}},
+    }
+    key = types.SimpleNamespace(user_id="ava", key_alias="ws-ava-one-12345678")
+    out = asyncio.run(hooks.workspace_attribution.async_pre_call_hook(key, None, data, "completion"))
+    for bag in ("metadata", "litellm_metadata"):
+        assert out[bag]["trace_user_id"] == "ava" and out[bag]["session_id"] == "ws-ava-one-12345678"
+        assert out[bag]["tags"] == ["harness:codex", "model:m"]
+
+
+def test_attribution_never_costs_a_call():
+    """A key the hook cannot read makes it raise inside; the call must go on untouched."""
+
+    class Broken:
+        @property
+        def user_id(self):
+            raise RuntimeError("no such key")
+
+    data = {"model": "x", "metadata": {"user_api_key_alias": "a"}, "proxy_server_request": {"headers": {}}}
+    assert asyncio.run(hooks.workspace_attribution.async_pre_call_hook(Broken(), None, data, "completion")) is data
+    assert "trace_name" not in data["metadata"]  # proof the hook did stop half-way

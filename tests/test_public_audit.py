@@ -34,6 +34,15 @@ def test_a_key_is_a_secret_whatever_its_variable_is_called(monkeypatch):
     assert {where for places in found.values() for where in places if "(" not in where} == {"gateway.UPSTREAM"}
 
 
+def test_a_webhook_address_is_a_secret_though_it_is_named_like_an_address(monkeypatch):
+    hook = "https://hooks.example.com/services/T000/B000/abcdefghijklmnop"
+    monkeypatch.setattr(
+        public_audit.railway_api, "variables", lambda _: {"SLACK_WEBHOOK_URL": hook, "PUBLIC_URL": "https://example.com/app"}
+    )
+    found = public_audit.secrets_of([{"name": "web"}])
+    assert hook in found and "https://example.com/app" not in found
+
+
 def test_a_value_too_short_to_search_for_is_said_so_not_dropped(monkeypatch):
     monkeypatch.setattr(public_audit.railway_api, "variables", lambda _: {"UI_PASSWORD": "admin1", "DB_PASS": "long-enough-to-search"})
     skipped = []
@@ -104,6 +113,13 @@ def test_an_audit_that_looked_for_nothing_or_read_nothing_is_not_a_pass(monkeypa
     empty.text("web", "deploy log", "a line")
     assert public_audit.verdict(empty, {}, False)[0] == 2
     assert public_audit.verdict(scan(monkeypatch), {SECRET: {"x"}}, False)[0] == 2  # secrets to look for, but no line read
+    settings_only = scan(monkeypatch)  # every log query came back empty: the settings alone are not an audit
+    settings_only.text("gateway", "image", "ghcr.io/example/gateway:1", log=False)
+    settings_only.text("gateway", "domain", "gateway.example.com", log=False)
+    assert settings_only.lines == 2 and settings_only.log_lines == 0
+    assert public_audit.verdict(settings_only, settings_only.secrets, False)[0] == 2
+    settings_only.text("gateway", "deploy log", "listening on 4000")
+    assert public_audit.verdict(settings_only, settings_only.secrets, False)[0] == 0
 
 
 def test_other_peoples_data_fails_the_run_until_it_is_accepted(monkeypatch):
@@ -129,7 +145,7 @@ def test_a_key_no_variable_holds_is_still_noticed(monkeypatch):
     s.text("coder", "build log", "leaked: ydc-sk-0123456789abcdef-ghijklmnopqrstuv")
     kinds = {k[0] for k in s.findings}
     assert kinds == {"key-shaped"}
-    assert "ghijklmnopqrstuv" not in repr(s.findings)
+    assert "ghijklmnopqrstuv" not in repr(s.findings) and "ydc-sk" not in repr(s.findings)  # not even its first characters
 
 
 def test_ordinary_lines_raise_nothing(monkeypatch):
