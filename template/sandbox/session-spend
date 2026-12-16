@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""LLM spend of this workspace against its daily budget, as the gateway sees it.
+
+Prints e.g. "$0.42 of $25". The workspace page's "LLM spend" metadata runs this.
+"""
+
+import json
+import os
+import urllib.request
+
+url = "http://127.0.0.1:" + os.environ.get("GATEWAY_PROXY_PORT", "8099") + "/_workspace/spend"
+try:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    d = json.loads(opener.open(url, timeout=10).read())
+except Exception:
+    d = {}
+if d.get("ok"):
+    budget = d.get("budget")
+    print("$%.2f of %s" % (d.get("spend", 0), "$" + format(budget, "g") if budget is not None else "unlimited"))
+else:
+    print("gateway unreachable")

@@ -1,0 +1,193 @@
+diff --git a/api/server/utils/files.spec.js b/api/server/utils/files.spec.js
+index 41332c6..d599e11 100644
+--- a/api/server/utils/files.spec.js
++++ b/api/server/utils/files.spec.js
+@@ -1,12 +1,46 @@
+ jest.mock('sharp', () => jest.fn(), { virtual: true });
++jest.mock('file-type', () => ({ fileTypeFromBuffer: jest.fn() }), { virtual: true });
+ 
+-const { cleanFileName, getContentDisposition } = require('./files');
++const sharp = require('sharp');
++const { fileTypeFromBuffer } = require('file-type');
++const {
++  determineFileType,
++  getBufferMetadata,
++  cleanFileName,
++  getContentDisposition,
++} = require('./files');
+ 
+ describe('file utilities', () => {
+   describe('cleanFileName', () => {
+     it('removes storage UUID prefixes', () => {
+       expect(cleanFileName('123e4567-e89b-12d3-a456-426614174000__report.txt')).toBe('report.txt');
+     });
++
++    it('removes uppercase UUID prefixes', () => {
++      expect(cleanFileName('123E4567-E89B-12D3-A456-426614174000__REPORT.TXT')).toBe('REPORT.TXT');
++    });
++
++    it('returns an empty string when the UUID prefix is the entire filename', () => {
++      expect(cleanFileName('123e4567-e89b-12d3-a456-426614174000__')).toBe('');
++    });
++
++    it.each(['', null, undefined])('returns falsy input %p unchanged', (fileName) => {
++      expect(cleanFileName(fileName)).toBe(fileName);
++    });
++
++    it.each([
++      '123e4567-e89b-12d3-a456-426614174000_report.txt',
++      'prefix-123e4567-e89b-12d3-a456-426614174000__report.txt',
++      '123e4567-e89b-12d3-a456-42661417400__report.txt',
++      '123e4567-e89b-12d3-a456-42661417400g__report.txt',
++      'report.txt',
++    ])('leaves a filename without a leading, exact UUID prefix unchanged: %s', (fileName) => {
++      expect(cleanFileName(fileName)).toBe(fileName);
++    });
++
++    it.each([42, true, {}])('throws a TypeError for non-string input %p', (fileName) => {
++      expect(() => cleanFileName(fileName)).toThrow(TypeError);
++    });
+   });
+ 
+   describe('getContentDisposition', () => {
+@@ -27,5 +61,140 @@ describe('file utilities', () => {
+       expect(header).toContain("filename*=UTF-8''bad%22name%0D%0A.txt");
+       expect(header).not.toMatch(/[\r\n]/);
+     });
++
++    it.each(['', null, undefined])('uses a download fallback for empty input %p', (fileName) => {
++      expect(getContentDisposition(fileName)).toBe(
++        'attachment; filename="download"; filename*=UTF-8\'\'download',
++      );
++    });
++
++    it('uses a download fallback when cleaning removes the entire filename', () => {
++      expect(getContentDisposition('123e4567-e89b-12d3-a456-426614174000__')).toBe(
++        'attachment; filename="download"; filename*=UTF-8\'\'download',
++      );
++    });
++
++    it('supports an inline disposition', () => {
++      expect(getContentDisposition('report final.txt', 'inline')).toBe(
++        'inline; filename="report final.txt"; filename*=UTF-8\'\'report%20final.txt',
++      );
++    });
++
++    it('escapes RFC 5987 reserved characters in the encoded filename', () => {
++      expect(getContentDisposition("that's (a)*.txt")).toBe(
++        "attachment; filename=\"that's (a)*.txt\"; filename*=UTF-8''that%27s%20%28a%29%2A.txt",
++      );
++    });
++
++    it('normalizes accents and replaces non-ASCII fallback characters', () => {
++      const header = getContentDisposition('café-日本語.txt');
++
++      expect(header).toContain('filename="cafe_-___.txt"');
++      expect(header).toContain("filename*=UTF-8''caf%C3%A9-%E6%97%A5%E6%9C%AC%E8%AA%9E.txt");
++    });
++
++    it('replaces backslashes and other ASCII control characters in the fallback', () => {
++      const header = getContentDisposition('folder\\name\t.txt');
++
++      expect(header).toContain('filename="folder_name_.txt"');
++      expect(header).toContain("filename*=UTF-8''folder%5Cname%09.txt");
++      expect(header).not.toMatch(/[\r\n\t]/);
++    });
++  });
++
++  describe('determineFileType', () => {
++    it('returns only the extension by default', async () => {
++      const buffer = Buffer.from('%PDF-1.7');
++      fileTypeFromBuffer.mockResolvedValueOnce({ ext: 'pdf', mime: 'application/pdf' });
++
++      await expect(determineFileType(buffer)).resolves.toBe('pdf');
++      expect(fileTypeFromBuffer).toHaveBeenCalledTimes(1);
++      expect(fileTypeFromBuffer).toHaveBeenCalledWith(buffer);
++    });
++
++    it('returns the complete file type when requested', async () => {
++      const fileType = { ext: 'png', mime: 'image/png' };
++      fileTypeFromBuffer.mockResolvedValueOnce(fileType);
++
++      await expect(determineFileType(Buffer.from([0x89, 0x50]), true)).resolves.toBe(fileType);
++    });
++
++    it('returns null for an unrecognized buffer', async () => {
++      fileTypeFromBuffer.mockResolvedValueOnce(undefined);
++
++      await expect(determineFileType(Buffer.alloc(0))).resolves.toBeNull();
++    });
++
++    it('preserves an undefined result when the complete file type is requested', async () => {
++      fileTypeFromBuffer.mockResolvedValueOnce(undefined);
++
++      await expect(determineFileType(Buffer.alloc(0), true)).resolves.toBeUndefined();
++    });
++
++    it('propagates file-type errors for unexpected input types', async () => {
++      const error = new TypeError('Expected a Uint8Array or ArrayBuffer');
++      fileTypeFromBuffer.mockRejectedValueOnce(error);
++
++      await expect(determineFileType('not a buffer')).rejects.toBe(error);
++    });
++  });
++
++  describe('getBufferMetadata', () => {
++    it('returns unknown metadata for an empty, unrecognized buffer', async () => {
++      const buffer = Buffer.alloc(0);
++      fileTypeFromBuffer.mockResolvedValueOnce(undefined);
++
++      await expect(getBufferMetadata(buffer)).resolves.toEqual({
++        bytes: 0,
++        type: 'unknown',
++        dimensions: {},
++        extension: 'unknown',
++      });
++      expect(sharp).not.toHaveBeenCalled();
++    });
++
++    it('returns byte and type metadata without reading dimensions for non-images', async () => {
++      const buffer = Buffer.from('%PDF-1.7');
++      fileTypeFromBuffer.mockResolvedValueOnce({ ext: 'pdf', mime: 'application/pdf' });
++
++      await expect(getBufferMetadata(buffer)).resolves.toEqual({
++        bytes: buffer.length,
++        type: 'application/pdf',
++        dimensions: {},
++        extension: 'pdf',
++      });
++      expect(sharp).not.toHaveBeenCalled();
++    });
++
++    it('includes dimensions returned by sharp for images', async () => {
++      const buffer = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
++      const metadata = jest.fn().mockResolvedValueOnce({ width: 640, height: 480 });
++      fileTypeFromBuffer.mockResolvedValueOnce({ ext: 'png', mime: 'image/png' });
++      sharp.mockReturnValueOnce({ metadata });
++
++      await expect(getBufferMetadata(buffer)).resolves.toEqual({
++        bytes: buffer.length,
++        type: 'image/png',
++        dimensions: { width: 640, height: 480 },
++        extension: 'png',
++      });
++      expect(sharp).toHaveBeenCalledWith(buffer);
++      expect(metadata).toHaveBeenCalledTimes(1);
++    });
++
++    it('rejects when no buffer is provided', async () => {
++      fileTypeFromBuffer.mockResolvedValueOnce(undefined);
++
++      await expect(getBufferMetadata()).rejects.toThrow(TypeError);
++    });
++
++    it('propagates image metadata errors', async () => {
++      const error = new Error('Invalid image data');
++      const metadata = jest.fn().mockRejectedValueOnce(error);
++      fileTypeFromBuffer.mockResolvedValueOnce({ ext: 'png', mime: 'image/png' });
++      sharp.mockReturnValueOnce({ metadata });
++
++      await expect(getBufferMetadata(Buffer.from([0x89, 0x50]))).rejects.toBe(error);
++    });
+   });
+ });

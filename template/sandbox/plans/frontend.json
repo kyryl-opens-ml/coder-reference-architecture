@@ -1,0 +1,9 @@
+[
+  {
+    "id": "U1",
+    "title": "The sign-in page says {brand}",
+    "task": "The sign-in page greets people with \"Welcome back\". Make it say exactly `Sign in to {brand}` instead. The text is the English string `com_auth_welcome_back` in /opt/LibreChat/client/src/locales/en/translation.json. A change to the client's source only reaches people after the client is rebuilt: run `npm run build` in /opt/LibreChat/client (it takes a few minutes; do not start a dev server), then `session-restart`, because the backend reads the built index.html when it starts, and wait for it to say the product is up.",
+    "check": "grep -q '\"com_auth_welcome_back\": \"Sign in to {brand}\"' /opt/LibreChat/client/src/locales/en/translation.json && grep -rqs 'Sign in to {brand}' /opt/LibreChat/client/dist/assets && s=$(curl -fsS -m 10 http://localhost:3080/ | grep -o 'assets/index[^\"]*\\.js' | head -1) && test -n \"$s\" && curl -fsS -m 20 -o /dev/null \"http://localhost:3080/$s\"",
+    "timeout": 1500
+  }
+]

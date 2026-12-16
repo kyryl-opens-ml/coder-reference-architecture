@@ -1,0 +1,7 @@
+PASS specs/balance.spec.ts
+PASS src/balance.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       95 passed, 95 total
+Snapshots:   0 total
+Time:        0.56 s, estimated 1 s

@@ -1,0 +1,78 @@
+diff --git a/api/server/utils/__tests__/maskSecret.spec.js b/api/server/utils/__tests__/maskSecret.spec.js
+new file mode 100644
+index 0000000..014e456
+--- /dev/null
++++ b/api/server/utils/__tests__/maskSecret.spec.js
+@@ -0,0 +1,30 @@
++jest.mock('../handleText', () => ({}));
++jest.mock('../sendEmail', () => jest.fn());
++jest.mock('../files', () => ({}));
++jest.mock('../queue', () => ({}));
++
++const maskSecret = require('../maskSecret');
++const utils = require('..');
++
++describe('maskSecret', () => {
++  it('masks every character except the last four for longer secrets', () => {
++    expect(maskSecret('sk-abcdef1234')).toBe('*********1234');
++  });
++
++  it('fully masks strings of eight characters or fewer', () => {
++    expect(maskSecret('short')).toBe('*****');
++    expect(maskSecret('12345678')).toBe('********');
++  });
++
++  it('returns an empty string for an empty string', () => {
++    expect(maskSecret('')).toBe('');
++  });
++
++  it.each([null, undefined, 42])('returns an empty string for %p', (value) => {
++    expect(maskSecret(value)).toBe('');
++  });
++
++  it('is exported from the utils index', () => {
++    expect(utils.maskSecret).toBe(maskSecret);
++  });
++});
+diff --git a/api/server/utils/index.js b/api/server/utils/index.js
+index 59cb716..7561b30 100644
+--- a/api/server/utils/index.js
++++ b/api/server/utils/index.js
+@@ -2,10 +2,12 @@ const handleText = require('./handleText');
+ const sendEmail = require('./sendEmail');
+ const queue = require('./queue');
+ const files = require('./files');
++const maskSecret = require('./maskSecret');
+ 
+ module.exports = {
+   ...handleText,
+   sendEmail,
+   ...files,
+   ...queue,
++  maskSecret,
+ };
+diff --git a/api/server/utils/maskSecret.js b/api/server/utils/maskSecret.js
+new file mode 100644
+index 0000000..b7903ce
+--- /dev/null
++++ b/api/server/utils/maskSecret.js
+@@ -0,0 +1,19 @@
++/**
++ * Masks a secret, revealing the last four characters only when it is longer than eight characters.
++ *
++ * @param {unknown} value - The value to mask
++ * @returns {string} The masked secret, or an empty string for nullish or non-string input
++ */
++function maskSecret(value) {
++  if (typeof value !== 'string' || value.length === 0) {
++    return '';
++  }
++
++  if (value.length <= 8) {
++    return '*'.repeat(value.length);
++  }
++
++  return '*'.repeat(value.length - 4) + value.slice(-4);
++}
++
++module.exports = maskSecret;

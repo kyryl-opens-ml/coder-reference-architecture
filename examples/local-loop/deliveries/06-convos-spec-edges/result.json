@@ -1,0 +1,1 @@
+{"ticket":"06-convos-spec-edges.md","branch":"session/06-convos-spec-edges","model":"kimi-k3.1-pro","rounds":2,"proof_rc":0,"committed":"yes","verdict":"PASS","commit":"827562ed7e5a630d9202b42c8a8109be82c86e01","files":"client/src/utils/convos.spec.ts client/src/utils/convos.ts "}

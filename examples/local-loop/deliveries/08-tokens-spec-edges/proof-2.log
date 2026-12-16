@@ -1,0 +1,6 @@
+PASS utils/tokens.spec.js
+
+Test Suites: 1 passed, 1 total
+Tests:       193 passed, 193 total
+Snapshots:   0 total
+Time:        1.178 s

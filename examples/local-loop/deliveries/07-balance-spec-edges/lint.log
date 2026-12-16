@@ -1,0 +1,10 @@
+
+work/LibreChat/packages/data-provider/src/balance.spec.ts
+   83:45  error  Replace `⏎······new·Date('2026-05-05T16:00:00.000Z'),⏎······value,⏎······'days',⏎····` with `new·Date('2026-05-05T16:00:00.000Z'),·value,·'days'`                                                                                                 prettier/prettier
+  205:12  error  Replace `isBalanceRefillDue({·...record,·refillIntervalValue·},·new·Date(record.lastRefill))).toBe(⏎······expected,⏎····` with `⏎······isBalanceRefillDue({·...record,·refillIntervalValue·},·new·Date(record.lastRefill)),⏎····).toBe(expected`  prettier/prettier
+  213:14  error  Replace `⏎········isBalanceRefillDue({·...record,·refillMode:·'reset',·refillIntervalValue·},·now),` with `isBalanceRefillDue({·...record,·refillMode:·'reset',·refillIntervalValue·},·now)).toBe(`                                               prettier/prettier
+  215:7   error  Replace `).toBe(false` with `··false,⏎······`                                                                                                                                                                                                     prettier/prettier
+
+✖ 4 problems (4 errors, 0 warnings)
+  4 errors and 0 warnings potentially fixable with the `--fix` option.
+

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "W1",
+    "title": "Rename the product to {brand}",
+    "task": "The product must present itself as \"{brand}\", not LibreChat. Set the application title to exactly `{brand}` and the footer text to exactly `{brand} - internal use only`. Both are deployment settings in /opt/LibreChat/.env (APP_TITLE and CUSTOM_FOOTER; quote values that contain spaces). The running product reads them only when it starts: run `session-restart` afterwards and wait for it to say the product is up.",
+    "check": "curl -fsS -m 10 http://localhost:3080/api/config | grep -q '\"appTitle\":\"{brand}\"' && grep -Eq '^CUSTOM_FOOTER=.?{brand} - internal use only' /opt/LibreChat/.env",
+    "tier": "small"
+  },
+  {
+    "id": "W2",
+    "title": "Put {brand}'s logo in place",
+    "task": "Replace the product's logo with a simple SVG wordmark for {brand}: a valid SVG that contains the text `{brand}`. The source asset is /opt/LibreChat/client/public/assets/logo.svg. The running product serves the built copy, /opt/LibreChat/client/dist/assets/logo.svg, so update both files with the same SVG (a static asset needs no frontend rebuild and no restart).",
+    "check": "curl -fsS -m 10 http://localhost:3080/assets/logo.svg | grep -q '{brand}' && grep -q '<svg' /opt/LibreChat/client/dist/assets/logo.svg && grep -q '{brand}' /opt/LibreChat/client/public/assets/logo.svg",
+    "tier": "small"
+  },
+  {
+    "id": "W3",
+    "title": "A welcome banner from {brand} for every visitor",
+    "task": "Show a banner to everyone who opens the product, signed in or not, that says exactly: `Welcome to {brand}`. The product has its own banner feature, stored in MongoDB and served at GET /api/banner; the script behind `npm run update-banner` (config/update-banner.js) sets it and takes its values as arguments: from, to, message, public, persistable. The banner must be public and must show from now with no end date. Leaving the end date empty makes the script ask for it on standard input, and nobody is there to answer: give it an empty line, as in `printf '\\n' | node config/update-banner.js \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"\" \"<message>\" true true`.",
+    "check": "curl -fsS -m 10 http://localhost:3080/api/banner | grep -q 'Welcome to {brand}'",
+    "tier": "small"
+  }
+]

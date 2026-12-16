@@ -1,0 +1,70 @@
+diff --git a/client/src/utils/__tests__/buildTree.spec.ts b/client/src/utils/__tests__/buildTree.spec.ts
+new file mode 100644
+index 0000000..32d71ee
+--- /dev/null
++++ b/client/src/utils/__tests__/buildTree.spec.ts
+@@ -0,0 +1,64 @@
++import type { ParentMessage } from '../../../../packages/data-provider/src/messages';
++import type { TMessage } from '../../../../packages/data-provider/src/types';
++import { buildTree } from '../../../../packages/data-provider/src/messages';
++
++const message = (messageId: string, parentMessageId = ''): TMessage =>
++  ({
++    messageId,
++    parentMessageId,
++    conversationId: 'conversation-1',
++    text: messageId,
++    isCreatedByUser: false,
++    error: false,
++  }) as TMessage;
++
++const asParent = (node: TMessage | undefined): ParentMessage => node as ParentMessage;
++
++describe('buildTree', () => {
++  it('handles null, empty, and undefined-entry message lists', () => {
++    expect(buildTree({ messages: null })).toBeNull();
++    expect(buildTree({ messages: [] })).toEqual([]);
++    expect(buildTree({ messages: [undefined] })).toEqual([]);
++  });
++
++  it('turns a flat message list into a parent-child tree', () => {
++    const tree = buildTree({
++      messages: [message('parent'), message('child', 'parent'), message('grandchild', 'child')],
++    });
++
++    expect(tree).toHaveLength(1);
++    const parent = asParent(tree?.[0]);
++    expect(parent.messageId).toBe('parent');
++    expect(parent.depth).toBe(0);
++
++    const child = asParent(parent.children[0]);
++    expect(child.messageId).toBe('child');
++    expect(child.depth).toBe(1);
++    expect(asParent(child.children[0]).messageId).toBe('grandchild');
++    expect(asParent(child.children[0]).depth).toBe(2);
++  });
++
++  it('treats a message with a missing parent as a root', () => {
++    const tree = buildTree({ messages: [message('orphan', 'missing-parent')] });
++
++    expect(tree).toHaveLength(1);
++    const orphan = asParent(tree?.[0]);
++    expect(orphan.messageId).toBe('orphan');
++    expect(orphan.children).toEqual([]);
++    expect(orphan.depth).toBe(0);
++  });
++
++  it('keeps children in their input order', () => {
++    const tree = buildTree({
++      messages: [
++        message('parent'),
++        message('child-2', 'parent'),
++        message('child-1', 'parent'),
++        message('child-3', 'parent'),
++      ],
++    });
++
++    const children = asParent(tree?.[0]).children;
++    expect(children.map((child) => child.messageId)).toEqual(['child-2', 'child-1', 'child-3']);
++  });
++});

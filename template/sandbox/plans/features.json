@@ -1,0 +1,20 @@
+[
+  {
+    "id": "F1",
+    "title": "A version endpoint",
+    "task": "Add a public endpoint to the product's backend: GET /api/version answers 200 with JSON `{\"name\": \"librechat\", \"version\": <the version from the root package.json>, \"commit\": <the short git commit of this checkout>}`. No sign-in is needed to call it. The backend is the Express app in /opt/LibreChat/api/server (index.js mounts the routes; routes live in api/server/routes). The running product loads code only when it starts: run `session-restart` afterwards and wait for it to say the product is up.",
+    "check": "curl -fsS -m 10 http://localhost:3080/api/version | python3 -c \"import json,sys; d=json.load(sys.stdin); assert d['name']=='librechat' and d['version'] and len(d['commit'])>=7, d\""
+  },
+  {
+    "id": "F2",
+    "title": "Health details for operations",
+    "task": "GET /health answers a bare `OK`. Add GET /health/details next to it: 200 with JSON `{\"status\": \"ok\", \"mongo\": \"up\" or \"down\", \"uptimeSeconds\": <whole seconds since the process started>}`, where `mongo` reflects the live state of the product's MongoDB connection. No sign-in is needed. Keep GET /health exactly as it is. Run `session-restart` afterwards and wait for it to say the product is up.",
+    "check": "test \"$(curl -fsS -m 10 http://localhost:3080/health)\" = OK && curl -fsS -m 10 http://localhost:3080/health/details | python3 -c \"import json,sys; d=json.load(sys.stdin); assert d['status']=='ok' and d['mongo']=='up' and isinstance(d['uptimeSeconds'], int), d\""
+  },
+  {
+    "id": "F3",
+    "title": "A request id on every API response",
+    "task": "Support needs to match a user's report to a server log line. Make every response from the product's backend carry an `X-Request-Id` header holding a fresh UUID (v4) for that request; if the caller sends its own `X-Request-Id`, echo that value back instead. Add it as one small middleware registered early in /opt/LibreChat/api/server/index.js, so every route gets it. Run `session-restart` afterwards and wait for it to say the product is up.",
+    "check": "curl -fsS -m 10 -o /dev/null -D - http://localhost:3080/api/config | tr -d '\\r' | grep -Eiq '^x-request-id: [0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' && test \"$(curl -fsS -m 10 -o /dev/null -D - -H 'X-Request-Id: demo-123' http://localhost:3080/api/config | tr -d '\\r' | grep -i '^x-request-id:' | cut -d' ' -f2)\" = demo-123"
+  }
+]

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016  # the backticks in the prompts are Markdown fences, not commands
+# One agent session: branch → agent (file tools only) → proof → one retry → commit → delivery record.
+# Local tier of the LibreChat template (template/template.yaml). Usage:
+#   YDC_API_KEY=... bin/session 01-handle-text-hardening.md
+set -uo pipefail
+
+CS="$(cd "$(dirname "$0")/.." && pwd)"
+LC="$CS/work/LibreChat"
+TICKET="$1"
+TICKET_FILE="$CS/tickets/$TICKET"
+SLUG="${TICKET%.md}"
+BRANCH="session/$SLUG"
+DELIV="$CS/deliveries/$SLUG"
+MODEL="${SESSION_MODEL:-kimi-k3.1-pro}"
+MAX_TURNS="${SESSION_MAX_TURNS:-80}"
+: "${YDC_API_KEY:?set YDC_API_KEY in the environment (never in a file)}"
+[ -s "$TICKET_FILE" ] || { echo "no such ticket: $TICKET_FILE" >&2; exit 2; }
+
+mkdir -p "$DELIV"
+cp "$TICKET_FILE" "$DELIV/ticket.md"
+
+# frontmatter proof: line
+PROOF=$(awk '/^---$/{f++;next} f==1 && /^proof:/{sub(/^proof:[ ]*/,"");print;exit}' "$TICKET_FILE")
+[ -n "$PROOF" ] || { echo "ticket has no proof: line" >&2; exit 2; }
+
+cd "$LC" || { echo "no LibreChat checkout at $LC (see the README: Run it)" >&2; exit 2; }
+git checkout -q main
+git checkout -q -B "$BRANCH" main
+
+PROMPT="$(cat "$CS/template/contract.md"; printf '\n\n# Ticket\n\n'; awk '/^---$/{f++;next} f>=2' "$TICKET_FILE")"
+
+agent() { # $1 = prompt file, $2 = log file
+  env ANTHROPIC_BASE_URL="https://api.you.com" \
+      ANTHROPIC_AUTH_TOKEN="$YDC_API_KEY" \
+      ANTHROPIC_API_KEY="" \
+      ANTHROPIC_MODEL="$MODEL" \
+      ANTHROPIC_SMALL_FAST_MODEL="glm-5.3-flash" \
+      ANTHROPIC_DEFAULT_HAIKU_MODEL="glm-5.3-flash" \
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+    claude -p "$(cat "$1")" \
+      --model "$MODEL" \
+      --allowedTools "Read,Grep,Glob,Edit,Write" \
+      --disallowedTools "Bash,WebFetch,WebSearch,Task,TodoWrite,NotebookEdit" \
+      --permission-mode acceptEdits \
+      --max-turns "$MAX_TURNS" \
+      >"$2" 2>&1
+}
+
+proof() { # $1 = log file; returns proof's exit code (10 min alarm, portable)
+  ( cd "$LC" && perl -e 'alarm shift; exec @ARGV' 600 bash -c "$PROOF" ) >"$1" 2>&1
+}
+
+echo "[$SLUG] round 1: agent ($MODEL via you.com)"
+printf '%s' "$PROMPT" > "$DELIV/prompt-1.txt"
+agent "$DELIV/prompt-1.txt" "$DELIV/agent-1.log"
+
+echo "[$SLUG] proof: $PROOF"
+proof "$DELIV/proof-1.log"; RC=$?
+ROUNDS=1
+
+if [ $RC -ne 0 ]; then
+  echo "[$SLUG] proof FAILED — one retry with the failure fed back"
+  { printf '%s' "$PROMPT"
+    printf '\n\n# Proof failure — fix it\n\nYour change is in place (diff below) but the proof command failed.\nProof command: %s\n\n## Current diff\n```\n' "$PROOF"
+    git -C "$LC" diff; git -C "$LC" status --porcelain
+    printf '\n```\n\n## Failure output (tail)\n```\n'; tail -80 "$DELIV/proof-1.log"
+    printf '\n```\n\nFix the code and/or tests so the proof passes. Keep the ticket scope.\n'
+  } > "$DELIV/prompt-2.txt"
+  agent "$DELIV/prompt-2.txt" "$DELIV/agent-2.log"
+  proof "$DELIV/proof-2.log"; RC=$?
+  ROUNDS=2
+fi
+
+# advisory lint on changed files
+CHANGED=$(git -C "$LC" status --porcelain | awk '{print $2}' | grep -E '\.(js|jsx|ts|tsx)$' || true)
+if [ -n "$CHANGED" ]; then
+  # shellcheck disable=SC2086  # a list of files, split on purpose
+  ( cd "$LC" && perl -e 'alarm shift; exec @ARGV' 300 npx eslint $CHANGED ) >"$DELIV/lint.log" 2>&1 || true
+fi
+
+# commit whatever the agent left, on the session branch
+git -C "$LC" add -A
+if git -C "$LC" diff --cached --quiet; then
+  COMMITTED=no
+else
+  git -C "$LC" commit -q -m "$SLUG: agent session ($MODEL via you.com router)
+
+Ticket: tickets/$TICKET — proof: $PROOF"
+  COMMITTED=yes
+fi
+git -C "$LC" diff main.."$BRANCH" > "$DELIV/diff.patch" || true
+FILES=$(git -C "$LC" diff --name-only main.."$BRANCH" | tr '\n' ' ')
+
+VERDICT=FAIL; [ $RC -eq 0 ] && [ "$COMMITTED" = yes ] && VERDICT=PASS
+# tree-tied: record the exact commit the proof ran on
+TREE=$(git -C "$LC" rev-parse HEAD)
+printf '{"ticket":"%s","branch":"%s","model":"%s","rounds":%d,"proof_rc":%d,"committed":"%s","verdict":"%s","commit":"%s","files":"%s"}\n' \
+  "$TICKET" "$BRANCH" "$MODEL" "$ROUNDS" "$RC" "$COMMITTED" "$VERDICT" "$TREE" "$FILES" > "$DELIV/result.json"
+
+# summary = the tail of the agent's final log (contract: it ends with ## Summary)
+awk '/^## Summary/{f=1} f' "$DELIV/agent-$ROUNDS.log" > "$DELIV/summary.md" || true
+[ -s "$DELIV/summary.md" ] || tail -30 "$DELIV/agent-$ROUNDS.log" > "$DELIV/summary.md"
+
+git checkout -q main
+echo "[$SLUG] $VERDICT (rounds=$ROUNDS, committed=$COMMITTED, files: ${FILES:-none})"
+[ "$VERDICT" = PASS ]

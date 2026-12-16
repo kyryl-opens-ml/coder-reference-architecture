@@ -1,0 +1,11 @@
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+Claude Code doesn't recognize the model "kimi-k3.1-pro", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"kimi-k3.1-pro","query_source":"sdk"}
+## Summary
+- Added `formatLatency` with millisecond, one-decimal-second, and minute/second formatting, including an em dash for negative, `NaN`, and non-finite inputs.
+- Exported it through the existing utilities barrel; `client/src/utils/files.ts` was not modified.
+- Files touched:
+  - `client/src/utils/formatLatency.ts`
+  - `client/src/utils/__tests__/formatLatency.spec.ts`
+  - `client/src/utils/index.ts`
+- Added parameterized Jest tests covering rounding, range boundaries, minute/second formatting, and invalid inputs. The file-only environment prevents running the test command locally; the harness must execute the proof.

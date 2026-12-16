@@ -1,0 +1,7 @@
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+Claude Code doesn't recognize the model "kimi-k3.1-pro", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"kimi-k3.1-pro","query_source":"sdk"}
+## Summary
+- Updated the spec to import `buildTree` directly from the data-provider source, avoiding the unresolved package entry point while testing the real implementation.
+- Files touched: `client/src/utils/__tests__/buildTree.spec.ts`
+- Proven by `cd client && npx jest buildTree --silent`; the tests cover null/empty/undefined-entry lists, parent→child trees and depths, orphan messages as roots, and input-order preservation for children.

@@ -1,0 +1,191 @@
+# Session contract — LibreChat template
+
+You are a coding agent in a disposable session on a dedicated branch of
+[LibreChat](https://github.com/LibreChat-AI/LibreChat), working one ticket. The ticket follows this
+contract. This is the local (laptop) tier of the template: sessions run one at a time in one checkout;
+on the platform each session gets its own machine with the full stack running.
+
+## Ground rules
+
+- **Scope:** change only what the ticket needs. Never touch unrelated files, never reformat code you
+  didn't change, never add dependencies.
+- **Style:** match what's around you. `api/` is CommonJS JavaScript; `client/` and `packages/*` are
+  TypeScript. Tests are Jest, colocated the way neighbouring specs are (`__tests__/` dir or `*.spec.*`
+  next to the file — copy the convention you see in that folder).
+- **Tools:** you have file tools only (read, search, edit, write). You cannot run commands. The
+  harness runs the ticket's proof (the named Jest command) right after you finish and hands you the
+  failure output once if it fails — write code you are confident runs, and read the existing specs in
+  the area to match imports and helpers exactly.
+- **Proof is the ticket's test command.** Your change is only done when that command passes. Put every
+  acceptance criterion under test.
+- **Never call work done from reasoning alone.** If the ticket or the environment makes something
+  impossible, say so plainly in the summary instead of faking it.
+
+## When you finish
+
+End your reply with:
+
+```
+## Summary
+- What changed and why (2-4 sentences)
+- Files touched (list)
+- How it is proven (the tests you added/extended and what they cover)
+```
+
+
+# Ticket
+
+# Extend convos.spec with grouping edge cases
+
+`client/src/utils/convos.ts` groups conversations by date for the sidebar, tested in
+`client/src/utils/convos.spec.ts`. Read both, then extend the existing spec file with edge cases
+that are currently uncovered, for example: a conversation dated exactly at today's midnight; an
+invalid/missing updatedAt; ordering within a group. Follow the existing spec's helpers and mock
+style exactly. Only change `convos.ts` itself if a new test exposes a real bug, and keep any fix
+minimal. Do not weaken or delete existing tests.
+
+# Proof failure — fix it
+
+Your change is in place (diff below) but the proof command failed.
+Proof command: cd client && npx jest convos.spec --silent
+
+## Current diff
+```
+diff --git a/client/src/utils/convos.spec.ts b/client/src/utils/convos.spec.ts
+index e845164..aa56a8a 100644
+--- a/client/src/utils/convos.spec.ts
++++ b/client/src/utils/convos.spec.ts
+@@ -59,6 +59,51 @@ describe('Conversation Utilities', () => {
+       expect(grouped[4][1]).toHaveLength(1);
+     });
+ 
++    it("groups a conversation dated exactly at today's midnight as today", () => {
++      const now = new Date(2023, 6, 15, 12);
++      const midnight = new Date(now);
++      midnight.setHours(0, 0, 0, 0);
++      const clock = jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
++
++      try {
++        const grouped = groupConversations([
++          { conversationId: 'midnight', updatedAt: midnight.toISOString() },
++        ] as TConversation[]);
++
++        expect(grouped).toHaveLength(1);
++        expect(grouped[0][0]).toBe(dateKeys.today);
++        expect(grouped[0][1][0].conversationId).toBe('midnight');
++      } finally {
++        clock.mockRestore();
++      }
++    });
++
++    it('sorts conversations within a recent group by updatedAt descending', () => {
++      const now = new Date(2023, 6, 15, 12);
++      const midnight = new Date(now);
++      midnight.setHours(0, 0, 0, 0);
++      const conversations = [
++        { conversationId: 'midnight', updatedAt: midnight.toISOString() },
++        { conversationId: 'latest', updatedAt: new Date(2023, 6, 15, 11).toISOString() },
++        { conversationId: 'morning', updatedAt: new Date(2023, 6, 15, 8).toISOString() },
++      ];
++      const clock = jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
++
++      try {
++        const grouped = groupConversations(conversations as TConversation[]);
++
++        expect(grouped).toHaveLength(1);
++        expect(grouped[0][0]).toBe(dateKeys.today);
++        expect(grouped[0][1].map((conversation) => conversation.conversationId)).toEqual([
++          'latest',
++          'morning',
++          'midnight',
++        ]);
++      } finally {
++        clock.mockRestore();
++      }
++    });
++
+     it('skips conversations with duplicate conversationIds', () => {
+       const conversations = [
+         { conversationId: '1', updatedAt: '2023-12-01T12:00:00Z' },
+@@ -156,6 +201,33 @@ describe('Conversation Utilities', () => {
+       expect(grouped[1][1].length).toBe(1);
+     });
+ 
++    it.each([undefined, 'not-a-date'])(
++      'dates a conversation by createdAt when updatedAt is %s',
++      (updatedAt) => {
++        const grouped = groupConversations([
++          {
++            conversationId: 'fallback',
++            updatedAt,
++            createdAt: '2022-06-01T12:00:00Z',
++          },
++        ] as TConversation[]);
++
++        expect(grouped).toHaveLength(1);
++        expect(grouped[0][0]).toBe(' 2022');
++        expect(grouped[0][1][0].conversationId).toBe('fallback');
++      },
++    );
++
++    it('dates a conversation as today when updatedAt is invalid and createdAt is missing', () => {
++      const grouped = groupConversations([
++        { conversationId: 'invalid', updatedAt: 'not-a-date' },
++      ] as TConversation[]);
++
++      expect(grouped).toHaveLength(1);
++      expect(grouped[0][0]).toBe(dateKeys.today);
++      expect(grouped[0][1][0].conversationId).toBe('invalid');
++    });
++
+     it('excludes pinned conversations from date groups', () => {
+       const conversations = [
+         { conversationId: '1', updatedAt: new Date().toISOString(), pinned: true },
+diff --git a/client/src/utils/convos.ts b/client/src/utils/convos.ts
+index 7dce66f..1efde17 100644
+--- a/client/src/utils/convos.ts
++++ b/client/src/utils/convos.ts
+@@ -119,7 +119,12 @@ const getConversationDate = (
+      those rows in a bucket the cursor never sorted them into. */
+   const fallbackField = field === 'archivedAt' ? conversation.createdAt : conversation.updatedAt;
+   const dateValue = conversation[field] ?? fallbackField ?? conversation.createdAt;
+-  return dateValue ? parseISO(dateValue) : fallbackDate;
++  const date = dateValue ? parseISO(dateValue) : fallbackDate;
++  if (!Number.isNaN(date.getTime())) {
++    return date;
++  }
++  const createdAt = conversation.createdAt ? parseISO(conversation.createdAt) : fallbackDate;
++  return Number.isNaN(createdAt.getTime()) ? fallbackDate : createdAt;
+ };
+ 
+ /** A title's own initial, as a code point: `charAt(0)` on a supplementary-plane letter
+ M client/src/utils/convos.spec.ts
+ M client/src/utils/convos.ts
+
+```
+
+## Failure output (tail)
+```
+FAIL src/utils/convos.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'src/utils/convos.spec.ts'
+
+      1 | import { QueryClient, InfiniteData } from '@tanstack/react-query';
+    > 2 | import { EModelEndpoint, UNSEEN_REPLY_WATERMARK } from 'librechat-data-provider';
+        | ^
+      3 | import type { TConversation } from 'librechat-data-provider';
+      4 | import type { ConversationCursorData } from './convos';
+      5 | import {
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (src/utils/convos.spec.ts:2:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        2.97 s
+
+```
+
+Fix the code and/or tests so the proof passes. Keep the ticket scope.

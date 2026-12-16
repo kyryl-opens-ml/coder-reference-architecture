@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Ask for a change in plain words; an agent delivers it.
+
+The request becomes a ticket (R1, R2, ...) on the workspace's plan and one
+harness delivers it, unattended, the same way plan tickets are delivered. A
+request written in plain words has no acceptance check of its own, so the
+ticket starts with the product's health as its check; session-deliver then
+has the harness write a real check before it changes anything, and judges
+the delivery by both. If no check gets written, the health check is all
+there is, and the report says so. Either way the report shows what changed,
+and a person reviews it.
+
+usage: session-request [--harness NAME] [--model NAME] [--wait] "what to change"
+       (without --wait it returns at once and the delivery runs in the background)
+
+Env:   SESSION_TICKETS (default /opt/session/session-tickets.json)
+"""
+
+import fcntl
+import json
+import os
+import subprocess
+import sys
+
+TICKETS = os.environ.get("SESSION_TICKETS", "/opt/session/session-tickets.json")
+HEALTH = "curl -fsS -m 10 http://localhost:3080/api/config > /dev/null"
+
+
+def add_ticket(text):
+    with open(TICKETS + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            tickets = json.load(open(TICKETS))
+        except Exception:
+            tickets = []
+        n = 1 + sum(1 for t in tickets if t.get("kind") == "request")
+        title = " ".join(text.split())
+        ticket = {
+            "id": "R%d" % n,
+            "title": title if len(title) <= 70 else title[:67] + "...",
+            "task": text.strip() + "\n\nIf the change touches the product's settings, backend code or built client, "
+            "run `session-restart` afterwards and wait for it to say the product is up.",
+            "check": HEALTH,
+            "kind": "request",
+        }
+        tickets.append(ticket)
+        tmp = TICKETS + ".tmp"
+        json.dump(tickets, open(tmp, "w"), indent=1)
+        os.replace(tmp, TICKETS)
+    return ticket
+
+
+def main():
+    args = sys.argv[1:]
+    opts = {}
+    for flag in ("--harness", "--model"):
+        if flag in args:
+            i = args.index(flag)
+            opts[flag] = args[i + 1]
+            del args[i : i + 2]
+    wait = "--wait" in args
+    args = [a for a in args if a != "--wait"]
+    text = " ".join(args).strip()
+    if len(text) < 8:
+        sys.exit(__doc__)
+    ticket = add_ticket(text[:4000])
+    cmd = ["session-deliver", ticket["id"], "--queue"]
+    for flag, value in opts.items():
+        cmd += [flag, value]
+    if wait:
+        sys.exit(subprocess.run(cmd).returncode)
+    log = open("/tmp/session-request-%s.log" % ticket["id"], "w")
+    subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    print(json.dumps({"ticket": ticket["id"], "title": ticket["title"]}))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,55 @@
+# LibreChat session template — what a team writes once.
+# This is the template written down in portable form: the repos, the product, the agents, the
+# models, the proof and the contract. On Coder the same facts live in a template's main.tf
+# (template/ at the top of this repository is the complete one).
+# Nothing parses this file. bin/session carries the same settings at its top (the model, the
+# tools, the turn limit, one retry) and reads template/contract.md and the ticket; change both.
+
+name: librechat-session
+owner: example — any product team
+
+repos:
+  # primary first: agents open here, session branches are cut here
+  - name: LibreChat
+    url: https://github.com/LibreChat-AI/LibreChat.git
+    primary: true
+
+# The product, for the live tier (on the platform each session boots this stack in its own
+# machine's Docker; the local tier skips it and proves changes with the per-ticket Jest proof).
+products:
+  - name: mongodb
+    run: docker compose up mongodb
+  - name: api
+    run: npm run backend:dev    # nodemon, hot reload
+    live: http://localhost:3080/api/health
+  - name: client
+    run: npm run frontend:dev   # vite, HMR
+    live: http://localhost:3090/
+
+agents:
+  harness: claude-code          # any of: claude-code, codex, opencode, openhands
+  model: kimi-k3.1-pro          # via the you.com inference router (Anthropic Messages API)
+  small_model: glm-5.3-flash
+  api_base: https://api.you.com
+  api_key_env: YDC_API_KEY      # never in the repo; set it in your shell
+  tools: [Read, Grep, Glob, Edit, Write]   # file tools only; the harness runs the proof
+  max_turns: 80
+  retries: 1                    # one proof-failure round-trip back to the agent
+
+proof:
+  # The platform steps (boot, live loop, agents, governance) run on the live tier.
+  # Both tiers run the per-ticket proof: the Jest command each ticket names in its frontmatter.
+  - id: proof
+    title: "The ticket's own tests pass"
+    run: "{ticket.proof}"
+    required: true
+  - id: lint
+    title: "Changed files pass the repo's eslint"
+    run: "npx eslint {changed_files}"
+    required: false             # advisory: the repo carries its own suppressions
+  - id: committed
+    title: "The tree is committed — no stray edits"
+    run: "git status --porcelain | wc -l → 0"
+    required: true
+
+contract: contract.md

@@ -1,0 +1,81 @@
+diff --git a/client/src/utils/__tests__/formatLatency.spec.ts b/client/src/utils/__tests__/formatLatency.spec.ts
+new file mode 100644
+index 0000000..053ed59
+--- /dev/null
++++ b/client/src/utils/__tests__/formatLatency.spec.ts
+@@ -0,0 +1,39 @@
++import { formatLatency } from '../formatLatency';
++
++describe('formatLatency', () => {
++  it.each([
++    [0, '0 ms'],
++    [1, '1 ms'],
++    [123.4, '123 ms'],
++    [123.5, '124 ms'],
++    [999, '999 ms'],
++  ])('formats %i ms in whole milliseconds', (ms, expected) => {
++    expect(formatLatency(ms)).toBe(expected);
++  });
++
++  it.each([
++    [1000, '1.0 s'],
++    [1234, '1.2 s'],
++    [12_345, '12.3 s'],
++    [59_999, '60.0 s'],
++  ])('formats %i ms in seconds with one decimal', (ms, expected) => {
++    expect(formatLatency(ms)).toBe(expected);
++  });
++
++  it.each([
++    [60_000, '1 min 0 s'],
++    [61_000, '1 min 1 s'],
++    [61_999, '1 min 1 s'],
++    [125_000, '2 min 5 s'],
++    [3_600_000, '60 min 0 s'],
++  ])('formats %i ms in whole minutes and seconds', (ms, expected) => {
++    expect(formatLatency(ms)).toBe(expected);
++  });
++
++  it.each([-1, -1000, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
++    'returns an em dash for invalid input %s',
++    (ms) => {
++      expect(formatLatency(ms)).toBe('—');
++    },
++  );
++});
+diff --git a/client/src/utils/formatLatency.ts b/client/src/utils/formatLatency.ts
+new file mode 100644
+index 0000000..68c9eaf
+--- /dev/null
++++ b/client/src/utils/formatLatency.ts
+@@ -0,0 +1,18 @@
++export function formatLatency(ms: number): string {
++  if (!Number.isFinite(ms) || ms < 0) {
++    return '—';
++  }
++
++  if (ms < 1000) {
++    return `${Math.round(ms)} ms`;
++  }
++
++  if (ms < 60_000) {
++    return `${(ms / 1000).toFixed(1)} s`;
++  }
++
++  const totalSeconds = Math.floor(ms / 1000);
++  const minutes = Math.floor(totalSeconds / 60);
++  const seconds = totalSeconds % 60;
++  return `${minutes} min ${seconds} s`;
++}
+diff --git a/client/src/utils/index.ts b/client/src/utils/index.ts
+index 16cc06d..3eb5e09 100644
+--- a/client/src/utils/index.ts
++++ b/client/src/utils/index.ts
+@@ -13,6 +13,7 @@ export * from './row';
+ export * from './email';
+ export * from './share';
+ export * from './files';
++export * from './formatLatency';
+ export * from './media';
+ export * from './greeting';
+ export * from './latex';

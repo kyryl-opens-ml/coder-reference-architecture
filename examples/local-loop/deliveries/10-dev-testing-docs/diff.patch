@@ -1,0 +1,75 @@
+diff --git a/docs/dev-testing.md b/docs/dev-testing.md
+new file mode 100644
+index 0000000..022cf92
+--- /dev/null
++++ b/docs/dev-testing.md
+@@ -0,0 +1,69 @@
++# Running tests
++
++Install dependencies with `npm install` from the repository root. Unless noted otherwise, run the commands below from that directory.
++
++## Main Jest suites
++
++The root `package.json` provides one command for each Jest workspace:
++
++| Command | Suite |
++| --- | --- |
++| `npm run test:api` | Backend tests in `api/` |
++| `npm run test:client` | Frontend tests in `client/` |
++| `npm run test:packages:api` | API package tests in `packages/api/` |
++| `npm run test:packages:data-provider` | Data provider tests in `packages/data-provider/` |
++| `npm run test:packages:data-schemas` | Data schema tests in `packages/data-schemas/` |
++| `npm run test:packages:chat` | Chat package tests; builds `data-provider` first |
++
++These commands delegate to each workspace's `test:ci` script. To run all six suites sequentially:
++
++```sh
++npm run test:all
++```
++
++To run the available workspace `test:ci` scripts through Turbo with concurrency 2:
++
++```sh
++npm run test:turbo
++```
++
++## Run one spec file
++
++For a fast focused run, change into the workspace and pass a workspace-relative path directly to Jest:
++
++```sh
++cd api
++npx jest <path/to/spec> --runInBand
++```
++
++For example:
++
++```sh
++cd client
++npx jest src/Providers/__tests__/ChatContext.spec.tsx --runInBand
++```
++
++The same pattern works in `packages/api`, `packages/data-provider`, `packages/data-schemas`, and `packages/chat`. Running Jest from inside the workspace selects its local configuration and avoids the full-suite `test:ci` flags. Omit `--runInBand` to allow parallel workers, or add `--watch` while iterating.
++
++## Other root test commands
++
++| Command | What it runs |
++| --- | --- |
++| `npm run test:config` | Configuration tests using `config/jest.config.js` |
++| `npm run test:dependencies` | Dependency checks in `scripts/dependencies.test.mjs` |
++| `npm run test:images` | Image checks in `scripts/images.test.mjs` |
++| `npm run test:client-build` | Client build checks in `e2e/client-build.test.mjs` |
++| `npm run e2e` | Frontend build followed by local Playwright end-to-end tests |
++
++The dependency, image, and client-build checks use Node's test runner rather than Jest. Additional Playwright configurations are exposed through the root `e2e:*` scripts.
++
++## Where tests live
++
++Jest tests are generally colocated with the code they cover, either as neighboring `*.spec.js`, `*.spec.ts`, or `*.spec.tsx` files or in a nearby `__tests__/` directory. Some packages also use `*.test.ts`.
++
++- Backend: throughout `api/`, including `api/server/**/__tests__/`.
++- Frontend: under `client/src/`.
++- Packages: under each package's `src/` directory.
++- Browser end-to-end tests: under `e2e/`.
++
++Some integration tests require external services. In particular, `packages/api/package.json` has separate `test:integration`, cache-integration, and service-specific scripts; its default `test:ci` script excludes integration and manual specs.

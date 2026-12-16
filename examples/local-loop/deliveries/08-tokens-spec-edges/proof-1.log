@@ -1,0 +1,19 @@
+FAIL utils/tokens.spec.js
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'utils/tokens.spec.js'
+
+      1 | /** Note: No hard-coded values should be used in this file. */
+    > 2 | const { EModelEndpoint } = require('librechat-data-provider');
+        |                            ^
+      3 | const {
+      4 |   maxTokensMap,
+      5 |   matchModelName,
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (utils/tokens.spec.js:2:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.789 s

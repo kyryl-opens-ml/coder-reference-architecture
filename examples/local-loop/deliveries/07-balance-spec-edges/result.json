@@ -1,0 +1,1 @@
+{"ticket":"07-balance-spec-edges.md","branch":"session/07-balance-spec-edges","model":"kimi-k3.1-pro","rounds":1,"proof_rc":0,"committed":"yes","verdict":"PASS","commit":"b822f7a0fbfbd01a81afb986c131006a8fb445f3","files":"packages/data-provider/src/balance.spec.ts "}

@@ -1,0 +1,560 @@
+#!/usr/bin/env python3
+"""Deliver tickets from the workspace's plan, unattended.
+
+  ticket in -> a harness, headless, behind the egress boundary, calling models
+  only through the gateway -> the ticket's acceptance check -> one retry with
+  the failure fed back -> a delivery record (<deliveries>/<ticket>/<harness>/:
+  prompt, agent log, check log, the diff this delivery made, result)
+
+The agent never grades itself: this script runs the check. Tickets rotate
+across the workspace's harnesses, so one run shows the plan does not depend on
+any one of them. One delivery at a time (a lock), like the production
+session-plan.
+
+usage: session-deliver --all | <ticket-id>...  [--harness NAME] [--model NAME] [--queue]
+       --queue waits for a running delivery to finish instead of giving up
+
+Defaults come from /opt/session/session.json (written at boot from the
+workspace's parameters): the harness rotation and the model.
+
+Env:   SESSION_TICKETS    (default /opt/session/session-tickets.json)
+       SESSION_REPO       (default /opt/LibreChat)
+       SESSION_DELIVERIES (default /tmp/deliveries)
+"""
+
+import fcntl
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+TICKETS = os.environ.get("SESSION_TICKETS", "/opt/session/session-tickets.json")
+REPO = os.environ.get("SESSION_REPO", "/opt/LibreChat")
+OUT = os.environ.get("SESSION_DELIVERIES", "/tmp/deliveries")
+CURRENT = "/tmp/session-current.json"
+try:
+    SESSION = json.load(open("/opt/session/session.json"))
+except Exception:
+    SESSION = {}
+ROTATION = [h for h in (os.environ.get("SESSION_HARNESSES") or SESSION.get("harnesses") or "claude,codex,opencode").split(",") if h]
+MODEL = os.environ.get("AGENT_MODEL") or SESSION.get("model") or "kimi-k3.1-pro"
+SMALL = "glm-5.3-flash"
+AGENT_TIMEOUT = int(os.environ.get("SESSION_AGENT_TIMEOUT", "600"))
+PROXY = "http://127.0.0.1:" + os.environ.get("GATEWAY_PROXY_PORT", "8099")
+BOUNDARY = "http://127.0.0.1:" + os.environ.get("EGRESS_PORT", "8098")
+# Config the product reads that git ignores: diffed against the copies taken at boot.
+UNTRACKED_CONFIG = [".env", "librechat.yaml"]
+HEALTH = "curl -fsS -m 10 http://localhost:3080/api/config > /dev/null"
+CHECKS = "/opt/session/checks"  # acceptance checks written for plain-words requests
+
+
+def opencode_auto():
+    """OpenCode asks before some actions (reading .env, for one). Unattended,
+    an ask is auto-rejected and the run ends there, so its own switch for this
+    is used where the installed version has it."""
+    try:
+        text = subprocess.run(["opencode", "run", "--help"], capture_output=True, text=True, timeout=60)
+        return ["--auto"] if "--auto" in text.stdout + text.stderr else []
+    except Exception:
+        return []
+
+
+def harness_cmd(name, prompt, model):
+    """Each harness's own headless mode. This workspace is the sandbox, so the
+    harnesses run without their interactive approval prompts."""
+    if name == "opencode":
+        return ["opencode", "run"] + opencode_auto() + ["-m", "youcom/" + model, prompt]
+    return {
+        "claude": [
+            "claude",
+            "-p",
+            prompt,
+            "--model",
+            model,
+            "--max-turns",
+            "80",
+            "--allowedTools",
+            "Read,Grep,Glob,Edit,Write,Bash",
+            "--permission-mode",
+            "acceptEdits",
+        ],
+        "codex": ["codex", "exec", "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-m", model, prompt],
+        "qwen": ["qwen", "-p", prompt, "--yolo", "-m", model],
+        "pi": ["pi", "--provider", "youcom", "--model", model, "-p", prompt],
+        "prime-agent": ["prime-agent", "--provider", "youcom", "--model", model, "-p", prompt],
+    }[name]
+
+
+def harness_env(name, model):
+    """Placeholders for credentials, the gateway proxy for models, the egress
+    boundary for everything else. Each harness reaches the proxy under its own
+    label, which is what names it in the control plane's traces."""
+    env = {
+        k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "TERM", "USER", "UV_CONSTRAINT") or k.startswith("SESSION_")
+    }
+    env.setdefault("HOME", "/root")
+    env.setdefault("TERM", "xterm-256color")
+    labelled = PROXY + "/_h/" + name
+    env.update(
+        {
+            "ANTHROPIC_BASE_URL": labelled,
+            "ANTHROPIC_AUTH_TOKEN": "vault-managed",
+            "ANTHROPIC_MODEL": model,
+            "ANTHROPIC_SMALL_FAST_MODEL": SMALL,
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": SMALL,
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            "OPENAI_BASE_URL": labelled + "/v1",
+            "OPENAI_API_KEY": "vault-managed",
+            "OPENAI_MODEL": model,
+            "YDC_API_KEY": "vault-managed",
+            "AGENT_MODEL": model,
+            "HTTPS_PROXY": BOUNDARY,
+            "HTTP_PROXY": BOUNDARY,
+            "NO_PROXY": "localhost,127.0.0.1",
+            "https_proxy": BOUNDARY,
+            "http_proxy": BOUNDARY,
+            "no_proxy": "localhost,127.0.0.1",
+        }
+    )
+    return env
+
+
+def spend(fresh=True):
+    """This workspace's spend and call count as the gateway reports them, or None."""
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(PROXY + "/_workspace/spend" + ("?fresh=1" if fresh else ""), timeout=15) as r:
+            d = json.loads(r.read())
+        return (float(d["spend"]), int(d.get("calls", 0)), d.get("budget")) if d.get("ok") else None
+    except Exception:
+        return None
+
+
+def budget_spent():
+    """Whether the gateway itself says this workspace is at or past its budget.
+    (Reading it off a harness's log was wrong once: a throttled run whose log
+    held the word "budget" was stopped as if the money had run out.)"""
+    now = spend()
+    return bool(now and now[2] is not None and now[0] >= float(now[2]))
+
+
+def settled_spend(before):
+    """This delivery's spend, once it has landed: the gateway writes a key's
+    spend a few seconds behind the calls, in batches. Waits until the figure
+    has moved and then held still for six seconds (30 s at most); returns at
+    once if no model call was made."""
+    last, still, moved = spend(), 0, False
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if before is None or last is None or last[1] == before[1]:
+            return last
+        time.sleep(3)
+        now = spend()
+        if now is None:
+            return last
+        moved = moved or now[0] > before[0] + 1e-9
+        still = still + 1 if abs(now[0] - last[0]) < 1e-9 else 0
+        last = now
+        if moved and still >= 2:
+            break
+    return last
+
+
+def git(*args, env=None, text=True):
+    return subprocess.run(["git"] + list(args), cwd=REPO, capture_output=True, text=text, env={**os.environ, **(env or {})})
+
+
+def snapshot(tag):
+    """The checkout as a git tree (tracked and new files, not ignored ones),
+    built in a scratch index so the real index is never touched, plus copies
+    of the ignored config files."""
+    index = os.path.join(OUT, ".index-" + tag)
+    try:
+        shutil.copyfile(os.path.join(REPO, ".git", "index"), index)
+    except Exception:
+        pass
+    env = {"GIT_INDEX_FILE": index}
+    git("add", "-A", env=env)
+    tree = git("write-tree", env=env).stdout.strip()
+    try:
+        os.remove(index)
+    except OSError:
+        pass
+    config = {}
+    for name in UNTRACKED_CONFIG:
+        try:
+            config[name] = open(os.path.join(REPO, name), errors="replace").read()
+        except Exception:
+            config[name] = ""
+    return {"tree": tree, "config": config}
+
+
+def redact(text):
+    """Config diffs can carry the product's own generated secrets (.env): keep the change, hide the value."""
+    return re.sub(r"(?im)^([+-]\s*[A-Z0-9_]*(SECRET|KEY|PASSWORD|TOKEN|CREDS|IV)[A-Z0-9_]*\s*=\s*).+$", r"\1<hidden>", text)
+
+
+def write_diff(before, after, path):
+    """What this delivery changed: a patch, and a short account of it."""
+    patch = git("diff", "--no-color", before["tree"], after["tree"]).stdout if before["tree"] and after["tree"] else ""
+    stat = git("diff", "--numstat", before["tree"], after["tree"]).stdout if before["tree"] and after["tree"] else ""
+    files = []
+    for line in stat.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3:
+            files.append({"file": parts[2], "added": parts[0], "removed": parts[1]})
+    import difflib
+
+    for name in UNTRACKED_CONFIG:
+        a, b = before["config"].get(name, ""), after["config"].get(name, "")
+        if a != b:
+            d = list(difflib.unified_diff(a.splitlines(), b.splitlines(), "a/" + name, "b/" + name, lineterm="", n=1))
+            added = sum(1 for line in d if line.startswith("+") and not line.startswith("+++"))
+            removed = sum(1 for line in d if line.startswith("-") and not line.startswith("---"))
+            files.append({"file": name + " (not in git)", "added": str(added), "removed": str(removed)})
+            patch += "\n" + redact("\n".join(d)) + "\n"
+    if len(patch) > 300000:
+        patch = patch[:300000] + "\n[... the patch is longer; cut here ...]\n"
+    open(path, "w").write(patch or "(no change to the checkout or to the product's config files)\n")
+    return files
+
+
+def summary_of(log_path):
+    """The agent's own closing summary, if it wrote one."""
+    try:
+        text = open(log_path, errors="replace").read()
+    except Exception:
+        return ""
+    text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text)
+    i = text.rfind("## Summary")
+    body = text[i + len("## Summary") :] if i >= 0 else ""
+    return body.strip()[:900]
+
+
+def why_failed(log_path, agent_rc):
+    """A plain reason for a failed attempt, read from the agent's log."""
+    try:
+        text = open(log_path, errors="replace").read()[-20000:].lower()
+    except Exception:
+        text = ""
+    if agent_rc == 124:
+        return "the agent ran out of time"
+    if agent_rc == 127:
+        return "the harness is not installed"
+    if budget_spent():
+        return "the gateway refused the calls: the workspace is over its budget"
+    if "key_model_access_denied" in text or "not allowed to access model" in text:
+        return "the gateway refused the model: it is not on this workspace's list"
+    if "429" in text and ("rate" in text or "too many requests" in text):
+        return "the model provider throttled the calls, and the retries ran out"
+    if agent_rc != 0:
+        return "the harness exited with code %d" % agent_rc
+    return "the acceptance check did not pass"
+
+
+def run_check(ticket, log_path):
+    with open(log_path, "wb") as log:
+        try:
+            p = subprocess.run(["bash", "-lc", ticket["check"]], cwd=REPO, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+            return p.returncode
+        except subprocess.TimeoutExpired:
+            log.write(b"\n[session-deliver] the check timed out after 120 s\n")
+            return 124
+
+
+def run_agent(harness, prompt, model, log_path, timeout):
+    """Run the harness in a process group of its own, so that at the time
+    limit everything it started is stopped with it. (A harness once sat for
+    the whole limit on a command that was waiting for input; the command would
+    have outlived it.) The product is not in this group: session-restart
+    starts it in its own."""
+    with open(log_path, "wb") as log:
+        try:
+            p = subprocess.Popen(
+                harness_cmd(harness, prompt, model),
+                cwd=REPO,
+                env=harness_env(harness, model),
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        except FileNotFoundError:
+            log.write(("[session-deliver] harness not installed: " + harness + "\n").encode())
+            return 127
+        try:
+            return p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            log.write(("\n[session-deliver] agent stopped after " + str(timeout) + " s\n").encode())
+            return 124
+        finally:
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(p.pid, sig)
+                    time.sleep(1)
+                except (ProcessLookupError, PermissionError):
+                    break
+
+
+def propose_check(ticket, harness, model, d):
+    """A request in plain words has no acceptance check. Before anything is
+    changed, the harness writes one, and the workspace runs it: it has to fail
+    now, or it does not test the change. A check that holds becomes the
+    request's acceptance check (with the product's health) and is shown on
+    the report for a person to read: it says what the harness understood."""
+    os.makedirs(CHECKS, exist_ok=True)
+    path = os.path.join(CHECKS, ticket["id"] + ".sh")
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    prompt = (
+        "You are working unattended in the checkout at " + REPO + ", inside a workspace where the product is "
+        "running (LibreChat on http://localhost:3080, MongoDB on 127.0.0.1:27017).\n\n"
+        "# Request " + ticket["id"] + "\n\n" + ticket["task"].split("\n\nIf the change touches")[0] + "\n\n"
+        "# Your only job now: write this request's acceptance check\n\n"
+        "Do not make the change yet. Decide how anyone could tell, from outside, that this request is done, and "
+        "write that as a shell script to " + path + ":\n\n"
+        "- It is run as `bash " + path + "` from the checkout. It must exit 0 only when the request is done; "
+        "right now it must exit non-zero.\n"
+        "- Test what a person using the product would get: the running product's HTTP responses (its pages, its "
+        "API, the files it serves) wherever that is possible, and the checkout's files only when nothing a "
+        "person can observe changes. Read the code as much as you need to find where the thing the request "
+        "names is really served from.\n"
+        "- Use curl, grep, test, python3 and the like. At most 20 lines, nothing interactive.\n"
+        "- Check only what the product already lets anyone observe. If the request names something the "
+        "product has a feature for, find where that feature is served and check that. Never plan to change "
+        "how the product works (its API, what it exposes) just so that a check can see the result: if "
+        "nothing observable would change, check the files instead.\n\n"
+        "Run it once to confirm it fails now, then stop. End with a short `## Summary` of what the check tests.\n"
+    )
+    open(os.path.join(d, "prompt-0.txt"), "w").write(prompt)
+    print("[%s] the check first: %s on %s" % (ticket["id"], harness, model), flush=True)
+    run_agent(harness, prompt, model, os.path.join(d, "agent-0.log"), 420)
+    try:
+        script = open(path, errors="replace").read().strip()
+    except Exception:
+        script = ""
+    note = ""
+    if not script or len(script) > 4000:
+        note = "the harness wrote no acceptance check, so only the product's health was checked"
+    else:
+        with open(os.path.join(d, "check-0.log"), "wb") as log:
+            try:
+                rc = subprocess.run(["bash", path], cwd=REPO, stdout=log, stderr=subprocess.STDOUT, timeout=90).returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+        if rc == 0:
+            note = (
+                "the check the harness wrote passed before anything was changed, so it tests nothing and was "
+                "not used; only the product's health was checked"
+            )
+    if note:
+        ticket["check_note"] = note
+    else:
+        ticket.update({"check": HEALTH + " && bash " + path, "check_by": "harness", "check_text": script})
+    # Keep it with the plan, so the verdict and the report use the same check from now on.
+    with open(TICKETS + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        tickets = json.load(open(TICKETS))
+        tickets = [ticket if t["id"] == ticket["id"] else t for t in tickets]
+        json.dump(tickets, open(TICKETS + ".tmp", "w"), indent=1)
+        os.replace(TICKETS + ".tmp", TICKETS)
+    print("[%s] the check: %s" % (ticket["id"], note or "written, and it fails now as it should"), flush=True)
+    return ticket
+
+
+def base_prompt(ticket):
+    request = ticket.get("kind") == "request" and ticket.get("check_by") != "harness"
+    check = (
+        "# Check\n\nThis request came in plain words, so nothing but the product's health is checked "
+        "automatically. This command must still exit 0 when you finish:\n\n    "
+        if request
+        else "# Acceptance check\n\nThe ticket is done only when this command exits 0, run from a shell:\n\n    "
+    )
+    return (
+        "You are working unattended in the checkout at " + REPO + ", inside a workspace where the product is "
+        "running (LibreChat on http://localhost:3080, MongoDB on 127.0.0.1:27017).\n\n"
+        "# Ticket " + ticket["id"] + ": " + ticket["title"] + "\n\n" + ticket["task"] + "\n\n" + check + ticket["check"] + "\n\n"
+        "# Rules\n\n- Change only what the ticket needs. Do not commit.\n"
+        "- The check is there to judge the change. Never change the product, or the check, only to make "
+        "the check pass.\n"
+        "- The product is already running. `session-restart` restarts it and waits until it answers; "
+        "never start a second copy yourself.\n"
+        "- Nobody is at the keyboard. Never run a command that waits for input: give every value as an "
+        "argument, and put a time limit on anything that might hang (`timeout 120 ...`).\n"
+        "- Run the check yourself with your shell tool before you finish, and fix what it shows.\n"
+        "- End with a short `## Summary` of what you changed and how you verified it.\n"
+    )
+
+
+def tail(path, n=60):
+    try:
+        return "\n".join(open(path, errors="replace").read().splitlines()[-n:])
+    except Exception:
+        return ""
+
+
+def deliver(ticket, harness, model):
+    # One record per ticket and harness, so a failed attempt's logs survive
+    # the attempt that follows it.
+    d = os.path.join(OUT, ticket["id"], harness)
+    os.makedirs(d, exist_ok=True)
+    started = time.time()
+    timeout = int(ticket.get("timeout") or AGENT_TIMEOUT)
+    spend_before = spend()
+    before = snapshot("before")
+    rounds, rc, agent_rc = 0, 1, 0
+    json.dump({"ticket": ticket["id"], "harness": harness, "since": int(started)}, open(CURRENT, "w"))
+    try:
+        if ticket.get("kind") == "request" and not ticket.get("check_by"):
+            ticket = propose_check(ticket, harness, model, d)
+        prompt = base_prompt(ticket)
+        for rounds in (1, 2):
+            open(os.path.join(d, "prompt-%d.txt" % rounds), "w").write(prompt)
+            print("[%s] round %d: %s on %s" % (ticket["id"], rounds, harness, model), flush=True)
+            agent_rc = run_agent(harness, prompt, model, os.path.join(d, "agent-%d.log" % rounds), timeout)
+            rc = run_check(ticket, os.path.join(d, "check-%d.log" % rounds))
+            print("[%s] round %d: agent exit %d, check exit %d" % (ticket["id"], rounds, agent_rc, rc), flush=True)
+            if rc == 0:
+                break
+            # No second round against a closed door: the gateway refuses every call past the budget.
+            if "over its budget" in why_failed(os.path.join(d, "agent-%d.log" % rounds), agent_rc):
+                break
+            # The failure goes back to the agent once: the self-fix loop.
+            prompt = (
+                base_prompt(ticket) + "\n# The check failed. Fix it.\n\nYour previous attempt is in "
+                "place in the checkout. The check exited "
+                + str(rc)
+                + " with this output:\n\n```\n"
+                + tail(os.path.join(d, "check-%d.log" % rounds))
+                + "\n```\n"
+            )
+    finally:
+        try:
+            os.remove(CURRENT)
+        except OSError:
+            pass
+    files = write_diff(before, snapshot("after"), os.path.join(d, "diff.patch"))
+    spend_after = settled_spend(spend_before)
+    cost = calls = None
+    if spend_before is not None and spend_after is not None:
+        cost, calls = round(max(0.0, spend_after[0] - spend_before[0]), 4), spend_after[1] - spend_before[1]
+    last_log = os.path.join(d, "agent-%d.log" % rounds)
+    # A plain-words request with nothing changed is not a delivery, whatever the health check says.
+    if rc == 0 and ticket.get("kind") == "request" and not files and agent_rc != 0:
+        rc = 1
+    result = {
+        "ticket": ticket["id"],
+        "title": ticket["title"],
+        "kind": ticket.get("kind", "ticket"),
+        "harness": harness,
+        "model": model,
+        "rounds": rounds,
+        "verdict": "PASS" if rc == 0 else "FAIL",
+        "check_exit": rc,
+        "agent_exit": agent_rc,
+        "reason": "" if rc == 0 else why_failed(last_log, agent_rc),
+        "seconds": int(time.time() - started),
+        "ts": int(time.time()),
+        "cost": cost,
+        "calls": calls,
+        "files": files[:60],
+        "summary": summary_of(last_log),
+        "check_by": ticket.get("check_by") or ("workspace" if ticket.get("kind") != "request" else "health only"),
+        "check_note": ticket.get("check_note", ""),
+    }
+    json.dump(result, open(os.path.join(d, "result.json"), "w"))
+    with open(os.path.join(OUT, "log.jsonl"), "a") as f:
+        f.write(json.dumps(result) + "\n")
+    print(
+        "[%s] %s (%s, %d round%s, %d s%s)"
+        % (
+            ticket["id"],
+            result["verdict"],
+            harness,
+            rounds,
+            "" if rounds == 1 else "s",
+            result["seconds"],
+            ", $%.4f" % cost if cost is not None else "",
+        ),
+        flush=True,
+    )
+    return result
+
+
+def model_for(ticket, model, chosen):
+    """Routing: a ticket its plan marks as small goes to the small model when the
+    workspace has routing on and nobody chose a model for this delivery."""
+    if not chosen and SESSION.get("routing") == "on" and ticket.get("tier") == "small":
+        return SMALL
+    return model
+
+
+def over_budget(result):
+    return result["verdict"] != "PASS" and "over its budget" in result.get("reason", "")
+
+
+def main():
+    args = sys.argv[1:]
+    opts = {}
+    for flag in ("--harness", "--model"):
+        if flag in args:
+            i = args.index(flag)
+            opts[flag] = args[i + 1]
+            del args[i : i + 2]
+    forced, model, chosen = opts.get("--harness"), opts.get("--model") or MODEL, bool(opts.get("--model"))
+    queue = "--queue" in args
+    tickets = json.load(open(TICKETS))
+    wanted = [t for t in tickets if t.get("kind") != "request"] if "--all" in args else [t for t in tickets if t["id"] in args]
+    if not wanted:
+        sys.exit(__doc__)
+    os.makedirs(OUT, exist_ok=True)
+    lock = open(os.path.join(OUT, ".lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | (0 if queue else fcntl.LOCK_NB))
+    except OSError:
+        sys.exit("session-deliver: another delivery run holds the lock")
+
+    failed, broke = [], False
+    for n, ticket in enumerate(wanted):
+        if (
+            ticket.get("kind") != "request"
+            and subprocess.run(["bash", "-lc", ticket["check"]], cwd=REPO, capture_output=True).returncode == 0
+        ):
+            print("[%s] already passing, skipped" % ticket["id"], flush=True)
+            continue
+        harness = forced or ROTATION[n % len(ROTATION)]
+        result = deliver(ticket, harness, model_for(ticket, model, chosen))
+        if result["verdict"] != "PASS":
+            failed.append((ticket, harness))
+        if over_budget(result):
+            # Every further call would be refused the same way: stop here, say why.
+            broke = True
+            print(
+                "stopped: the workspace is over its LLM budget. Raise the budget parameter and restart, "
+                "or wait for the daily reset; %d ticket(s) were not attempted." % (len(wanted) - n - 1),
+                flush=True,
+            )
+            break
+    # One more attempt on another harness for anything still open: an unattended
+    # run should not end red because a single harness had a bad day. Not when
+    # the harness was chosen, not when the workspace has only one, and not
+    # when the budget is spent.
+    still = []
+    for ticket, used in failed:
+        other = next((h for h in ROTATION if h != used), None)
+        # the second attempt is always on the workspace's model: a small model's miss is one more reason
+        if forced or broke or not other or deliver(ticket, other, model)["verdict"] != "PASS":
+            still.append(ticket["id"])
+    print("plan: " + subprocess.run(["session-plan", "verdict"], capture_output=True, text=True).stdout.strip(), flush=True)
+    sys.exit(1 if still else 0)
+
+
+if __name__ == "__main__":
+    main()

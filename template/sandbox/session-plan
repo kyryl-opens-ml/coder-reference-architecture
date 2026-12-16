@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Verdict and progress of the workspace's ticketed plan.
+
+A ticket counts as done only when its acceptance check passes right now, on
+the tree and the running product as they are: nothing is remembered, so a
+later edit that breaks a check turns the verdict back to open.
+
+Requests made in plain words (session-request) are on the same list but are
+not part of the verdict. Each gets an acceptance check written by the harness
+before it changes anything (it has to fail first); a person should still read
+that check, because it says what the harness understood.
+
+usage: session-plan [verdict|progress|report|json]
+Env:   SESSION_TICKETS (default /opt/session/session-tickets.json)
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+TICKETS = os.environ.get("SESSION_TICKETS", "/opt/session/session-tickets.json")
+
+
+def passes(ticket):
+    try:
+        return subprocess.run(["bash", "-lc", ticket["check"]], capture_output=True, timeout=30).returncode == 0
+    except Exception:
+        return False
+
+
+def main():
+    try:
+        tickets = json.load(open(TICKETS))
+    except Exception:
+        tickets = []
+    plan = [t for t in tickets if t.get("kind") != "request"]
+    requests = [t for t in tickets if t.get("kind") == "request"]
+    done = [t for t in plan if passes(t)]
+    n_open = len(plan) - len(done)
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "report"
+    if cmd == "verdict":
+        print("no plan" if not plan else "PASS" if n_open == 0 else str(n_open) + " open")
+    elif cmd == "progress":
+        print("done " + str(len(done)) + " · open " + str(n_open) + (" · requests " + str(len(requests)) if requests else ""))
+    elif cmd == "json":
+        print(
+            json.dumps(
+                [
+                    {
+                        "id": t["id"],
+                        "title": t["title"],
+                        "task": t.get("task", ""),
+                        "check": t.get("check", ""),
+                        "kind": t.get("kind", "ticket"),
+                        "check_by": t.get("check_by", ""),
+                        "check_text": t.get("check_text", ""),
+                        "check_note": t.get("check_note", ""),
+                        "done": (t in done) if t in plan else (passes(t) if t.get("check_by") else None),
+                    }
+                    for t in tickets
+                ]
+            )
+        )
+    else:
+        for t in plan:
+            print(("PASS " if t in done else "OPEN ") + t["id"] + "  " + t["title"])
+        for t in requests:
+            print("ASKED " + t["id"] + "  " + t["title"])
+
+
+if __name__ == "__main__":
+    main()

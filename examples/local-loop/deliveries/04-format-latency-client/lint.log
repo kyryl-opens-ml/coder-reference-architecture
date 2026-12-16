@@ -1,0 +1,1 @@
+[@shadcn/lint] Contract entry "tool-status-text" is not a category (color, typography, spacing, shape, effects, motion, layout), a class group, or a class cn or your theme knows; it matches only a class named exactly that.

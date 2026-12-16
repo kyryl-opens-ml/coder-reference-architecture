@@ -1,0 +1,1 @@
+{"ticket":"05-build-tree-spec.md","branch":"session/05-build-tree-spec","model":"kimi-k3.1-pro","rounds":2,"proof_rc":0,"committed":"yes","verdict":"PASS","commit":"54e93921fb4fcccbc5a92fb5a7ab697d49ef76d6","files":"client/src/utils/__tests__/buildTree.spec.ts "}

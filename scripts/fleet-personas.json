@@ -1,0 +1,121 @@
+[
+  {
+    "user": "sim-ava",
+    "role": "Marketing lead",
+    "workspace": "aurora",
+    "plan": "whitelabel",
+    "brand": "Aurora Assist",
+    "harnesses": "claude",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 3,
+    "ask": "Change the welcome banner so it says exactly: Aurora Assist is closed this Friday. Keep it public.",
+    "routing": "on"
+  },
+  {
+    "user": "sim-ben",
+    "role": "Support engineer",
+    "workspace": "support-tools",
+    "plan": "features",
+    "brand": "Northwind Chat",
+    "harnesses": "codex",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 3,
+    "ask": "Add a public endpoint GET /api/ping to the backend that answers 200 with the JSON {\"pong\": true}."
+  },
+  {
+    "user": "sim-chloe",
+    "role": "Frontend developer",
+    "workspace": "helio-signin",
+    "plan": "frontend",
+    "brand": "Helio Desk",
+    "harnesses": "opencode",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 3
+  },
+  {
+    "user": "sim-dan",
+    "role": "Platform engineer",
+    "workspace": "onboarding",
+    "plan": "baseline",
+    "brand": "Northwind Chat",
+    "harnesses": "qwen",
+    "model": "qwen3.8-max",
+    "run_mode": "autonomous",
+    "budget": 3,
+    "ask": "Write docs/agent-notes/env.md: a table of the environment variables the backend reads when it starts, with the file each one is read in."
+  },
+  {
+    "user": "sim-emma",
+    "role": "Brand designer",
+    "workspace": "verde",
+    "plan": "whitelabel",
+    "brand": "Verde Help",
+    "harnesses": "pi",
+    "model": "deepseek-v4-pro",
+    "run_mode": "autonomous",
+    "budget": 3,
+    "ask": "Make the Verde Help logo green (#1f7a4d) on a transparent background, in both logo files."
+  },
+  {
+    "user": "sim-finn",
+    "role": "Backend developer",
+    "workspace": "api-work",
+    "plan": "features",
+    "brand": "Northwind Chat",
+    "harnesses": "prime-agent",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 3
+  },
+  {
+    "user": "sim-gia",
+    "role": "Founder on a budget",
+    "workspace": "pico",
+    "plan": "whitelabel",
+    "brand": "Pico Chat",
+    "harnesses": "opencode",
+    "model": "glm-5.3-flash",
+    "run_mode": "autonomous",
+    "budget": 2,
+    "ask": "Set the help link (HELP_AND_FAQ_URL) to https://example.com/pico/help."
+  },
+  {
+    "user": "sim-hugo",
+    "role": "Operations, drives by hand",
+    "workspace": "ops-features",
+    "plan": "features",
+    "brand": "Northwind Chat",
+    "harnesses": "claude",
+    "model": "deepseek-v4-pro",
+    "run_mode": "interactive",
+    "budget": 3,
+    "deliver": true
+  },
+  {
+    "user": "sim-iris",
+    "role": "Product manager, not an engineer",
+    "workspace": "iris-notes",
+    "plan": "none",
+    "brand": "Iris Notes",
+    "harnesses": "claude,codex,opencode",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 3,
+    "request": "Call the product Iris Notes everywhere a visitor can see its name, and greet every visitor with a banner that says: Hello from Iris Notes.",
+    "ask": "Add our privacy policy link to the sign-in page: https://example.com/iris/privacy"
+  },
+  {
+    "user": "sim-jack",
+    "role": "Intern with a small allowance",
+    "workspace": "tiny-budget",
+    "plan": "baseline",
+    "brand": "Northwind Chat",
+    "harnesses": "claude,codex,opencode",
+    "model": "kimi-k3.1-pro",
+    "run_mode": "autonomous",
+    "budget": 0.15
+  }
+]

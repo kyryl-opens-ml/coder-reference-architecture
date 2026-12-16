@@ -1,0 +1,10 @@
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+Claude Code doesn't recognize the model "kimi-k3.1-pro", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"kimi-k3.1-pro","query_source":"sdk"}
+## Summary
+- Added `maskSecret` to mask secrets while preserving the last four characters only for strings longer than eight characters. Nullish, non-string, and empty inputs return `''`; the utility is exported through the utils index.
+- Files touched:
+  - `api/server/utils/maskSecret.js`
+  - `api/server/utils/index.js`
+  - `api/server/utils/__tests__/maskSecret.spec.js`
+- Proof: the new Jest spec covers the exact long-secret output, short and eight-character masking, empty/nullish/non-string inputs, and the index export. Tests were not executed locally because this session provides file tools only.

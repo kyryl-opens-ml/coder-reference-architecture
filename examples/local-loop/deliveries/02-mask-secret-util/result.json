@@ -1,0 +1,1 @@
+{"ticket":"02-mask-secret-util.md","branch":"session/02-mask-secret-util","model":"kimi-k3.1-pro","rounds":1,"proof_rc":0,"committed":"yes","verdict":"PASS","commit":"bc0c4ffcd85ccb5034baa5ab62237a848a481c77","files":"api/server/utils/__tests__/maskSecret.spec.js api/server/utils/index.js api/server/utils/maskSecret.js "}

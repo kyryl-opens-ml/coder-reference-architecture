@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Coder reference architecture demo, recorded</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* A slide deck in the site's design system (landing/DESIGN.md): near-black ground, off-white
+   type, one sage accent for the outcome, square corners, no shadows. Every slide is drawn on a
+   1280 by 720 stage that is scaled to the window; printing gives one slide per page. */
+:root {
+  --bg: #0C0D0F; --surface: #14161A; --ink: #ECEDEF; --ink-2: #B9BCC2; --muted: #878C95;
+  --rule: #1E2126; --rule-2: #30343B; --line: #6A707A; --line-2: #3A3F47; --accent: #B9D3A6;
+  --display: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--ink-2); font-family: var(--display); }
+body { overflow: hidden; }
+.deck { position: fixed; inset: 0; display: grid; place-items: center; }
+.stage { width: 1280px; height: 720px; position: relative; transform-origin: center; flex: none; }
+.slide { position: absolute; inset: 0; padding: 48px 72px 56px; display: none; flex-direction: column; background: var(--bg); }
+.slide.on { display: flex; }
+
+.label { font: 500 13px/1.35 var(--mono); letter-spacing: .01em; color: var(--muted); }
+h1, h2 { font-weight: 500; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+h1 { font-size: 64px; line-height: 1.04; }
+h2 { font-size: 40px; line-height: 1.1; margin-top: 10px; }
+h1 span, h2 span { color: var(--muted); }
+.lede { font-size: 20px; line-height: 1.5; max-width: 660px; }
+p, li { font-size: 17px; line-height: 1.5; }
+code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; }
+code { font-size: .88em; color: var(--ink); }
+.nw { white-space: nowrap; }
+
+.foot { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between; align-items: center;
+  font: 500 12px/1 var(--mono); color: var(--muted); }
+.foot .mark { display: inline-flex; align-items: center; gap: 10px; }
+.foot svg { width: 14px; height: 14px; }
+
+/* numbered, ruled rows */
+.rows { list-style: none; padding: 0; margin-top: 24px; border-top: 1px solid var(--rule-2); }
+.rows li { display: grid; grid-template-columns: 34px 1fr; gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 16px; line-height: 1.45; }
+.rows li > b { font: 500 13px/1.75 var(--mono); color: var(--muted); }
+.rows strong { color: var(--ink); font-weight: 500; }
+
+/* a screenshot: the real thing, in a hairline frame */
+.shot { border: 1px solid var(--line-2); background: var(--surface); display: block; overflow: hidden; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.cut img { height: 452px; object-fit: cover; object-position: top left; }
+
+/* text left, screenshot right */
+.side { display: grid; grid-template-columns: 372px 1fr; gap: 56px; flex: 1; min-height: 0; align-items: center; }
+.side .shot { justify-self: end; width: 100%; }
+/* headline, then the screenshot at full width */
+.wide .shot { margin-top: 22px; }
+.wide .under { display: flex; gap: 40px; margin-top: 14px; }
+.wide .under p { font-size: 15px; line-height: 1.45; flex: 1; }
+.wide .under strong { color: var(--ink); font-weight: 500; }
+.note { font: 500 12px/1.5 var(--mono); color: var(--muted); margin-top: 14px; }
+
+/* title */
+.title { justify-content: center; }
+.title h1 { margin-top: 18px; }
+.title .lede { margin-top: 28px; }
+.facts { display: flex; gap: 48px; margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--rule-2); }
+.facts div { flex: 1; }
+.facts div b { display: block; font-weight: 500; font-size: 34px; letter-spacing: -.035em; color: var(--ink); line-height: 1; }
+.facts div.out b { color: var(--accent); }
+.facts div span { display: block; margin-top: 10px; font: 500 13px/1.4 var(--mono); color: var(--muted); }
+
+/* three parts */
+.parts { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 20px; }
+.part { border: 1px solid var(--line-2); padding: 20px 22px 22px; }
+.part h3 { font-weight: 500; font-size: 24px; letter-spacing: -.02em; color: var(--ink); margin-top: 6px; }
+.part ul { list-style: none; padding: 0; margin-top: 14px; border-top: 1px solid var(--rule-2); }
+.part li { padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.4; }
+.part li strong { color: var(--ink); font-weight: 500; }
+.path { margin-top: 26px; font: 500 13.5px/1.9 var(--mono); color: var(--ink-2); }
+.path i { font-style: normal; color: var(--line); padding: 0 8px; }
+.path .out { color: var(--accent); }
+.path span.k { color: var(--muted); display: inline-block; width: 150px; }
+
+/* table */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font: 500 13px/1.35 var(--mono); color: var(--muted); padding: 0 16px 10px 0; border-bottom: 1px solid var(--rule-2); }
+td { padding: 15px 16px 15px 0; border-bottom: 1px solid var(--rule); font-size: 16px; line-height: 1.45; vertical-align: top; }
+td:first-child { color: var(--ink); font-weight: 500; white-space: nowrap; }
+td .mono { font-size: 13.5px; }
+td.n { font: 500 13.5px/1.7 var(--mono); color: var(--muted); white-space: nowrap; }
+td.out { color: var(--accent); }
+
+/* the test's output */
+.run { display: grid; grid-template-columns: 290px 1fr; gap: 40px; flex: 1; min-height: 0; margin-top: 20px; }
+.run pre { background: var(--surface); border: 1px solid var(--rule-2); padding: 14px 18px; font-size: 11.2px; line-height: 1.58; color: var(--ink-2); overflow: hidden; align-self: start; }
+.run pre .h { color: var(--ink); }
+.run pre .d { color: var(--muted); }
+.run pre .ok { color: var(--accent); }
+.run .rows { margin-top: 0; }
+
+/* slides without a screenshot: the headline stays at the top, the rest sits in the middle of what is left */
+.fill { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
+.fill > :first-child { margin-top: 0; }
+.fill .rows li { font-size: 18px; padding: 13px 0; grid-template-columns: 44px 1fr; }
+.fill .rows li > b { line-height: 2; }
+.fill td { font-size: 16.5px; padding: 16px 20px 16px 0; }
+.fill .note { margin-top: 22px; font-size: 13px; }
+
+/* controls: only on screen */
+.nav { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 6px; opacity: .0; transition: opacity .2s; }
+body:hover .nav, .nav:focus-within { opacity: 1; }
+.nav button { width: 36px; height: 36px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); font: 500 14px/1 var(--mono); cursor: pointer; }
+.nav button:hover { border-color: var(--ink); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  html, body { height: auto; }
+  body { overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .deck { position: static; display: block; }
+  .stage { transform: none !important; width: auto; height: auto; }
+  .slide { display: flex !important; position: relative; width: 1280px; height: 720px; break-after: page; overflow: hidden; }
+  .nav { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="deck">
+<div class="stage" id="stage">
+
+<section class="slide title on" aria-label="The demo, recorded"><p class="label">Coder reference architecture · hosted demo · recorded 2026-11-29</p><h1>The demo, recorded.<br><span>Ten people, <span class="nw">sign-in</span> to verified work.</span></h1><p class="lede">A computer per agent, across three clouds. These are screenshots of the live demo during its last ten-person round, and what twelve iterations in one day taught us.</p><div class="facts"><div><b>10 people</b><span>each with a workspace, a budget and a product of their own</span></div><div class="out"><b>23 of 24</b><span>deliveries passed their check; the other met its budget</span></div><div><b>34 of 34</b><span>end-to-end checks on the final build</span></div><div><b>$4.66</b><span>of model spend for the round, all of it traced</span></div></div></section>
+
+<section class="slide" aria-label="Three parts"><p class="label">What is running</p><h2>Three parts. <span>One cloud each.</span></h2><div class="fill"><div class="parts"><div class="part"><p class="label">Control plane · Railway</p><h3>Who may do what</h3><ul><li><strong>Coder</strong>: templates, workspaces, the proxy to every app</li><li><strong>AI gateway</strong> (LiteLLM): a key per workspace, a daily budget, a model list, a spend log</li><li><strong>Trace store</strong> (Langfuse): every model call from every workspace, kept</li></ul></div><div class="part"><p class="label">A workspace · Modal</p><h3>Where the work happens</h3><ul><li>One sandbox per workspace</li><li>Its own running copy of the product (LibreChat)</li><li>Six harnesses, a plan of tickets, a report</li></ul></div><div class="part"><p class="label">Intelligence · you.com</p><h3>What thinks</h3><ul><li>Open-weight models from the router</li><li>Reached only through the gateway</li><li>The router key never enters a workspace</li></ul></div></div><p class="path"><span class="k">A model call</span>harness<i>→</i>proxy in the workspace<i>→</i>AI gateway<i>→</i>you.com router<br><span class="k">Its record</span>AI gateway<i>→</i><span class="out">Langfuse: one trace per delivery, naming owner, workspace, harness, ticket</span></p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Where to sign in"><p class="label">Before you start</p><h2>Four places to sign in. <span>Each with its own login.</span></h2><div class="fill"><table><thead><tr><th>Where</th><th>Address</th><th>What you do there</th></tr></thead><tbody><tr><td>Coder</td><td><span class="mono">coder-production-482595f1.up.railway.app</span></td><td>Create a workspace, open its apps, watch it work</td></tr><tr><td>The product</td><td>the LibreChat button on a workspace</td><td>Use the copy the agents are changing. Its sign-in is on that workspace's Report</td></tr><tr><td>AI gateway</td><td><span class="mono">gateway-production-ca220e35.up.railway.app/ui</span></td><td>See each workspace's key, budget and spend</td></tr><tr><td>Langfuse</td><td><span class="mono">langfuse-web-production-c06a8780.up.railway.app</span></td><td>Read every model call, across all workspaces</td></tr></tbody></table><p class="note">The logins are not in this deck or in the repository. Ask the demo's owner for them.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Step 1: create a workspace"><div class="side"><div><p class="label">Step 1 · in Coder</p><h2>Create a workspace. <span>Say what it is for.</span></h2><ol class="rows"><li><b>01</b><span><strong>Plan</strong>: the tickets it starts with. Baseline, whitelabel, features, frontend, or none.</span></li><li><b>02</b><span><strong>Brand</strong>: the name the whitelabel tickets give the product.</span></li><li><b>03</b><span><strong>Harnesses</strong>: which of the six deliver. With more than one, they take turns.</span></li><li><b>04</b><span>Also: the model, a daily budget, who drives, routing, and <strong>a change to make</strong> in plain words.</span></li></ol></div><figure class="shot"><img src="shots/01-create.jpg" width="1600" height="1180" alt="Coder's new workspace form: a plan with five choices, a brand name, and the harnesses that deliver, with eight choices from all six in turn to any single one."></figure></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="Step 2: the workspace page"><p class="label">Step 2 · the workspace page</p><h2>One page. <span>Every harness under its own logo.</span></h2><figure class="shot"><img src="shots/02-workspace.jpg" width="1920" height="706" alt="The workspace page in Coder: buttons with icons for VS Code Desktop, LibreChat, Report, Agent Vault, OpenHands, Claude Code, Codex, OpenCode, Qwen Code, Pi, Prime Agent and Terminal, above live values: live checks 6 of 6 pass, plan verdict PASS, LLM spend 0.05 of 3 dollars."></figure><div class="under"><p><strong>Up in seconds.</strong> In the end-to-end check the agent connected 8 seconds after Create.</p><p><strong>Twelve buttons.</strong> The product, the report, the vault, OpenHands, six harnesses, an editor, a terminal.</p><p><strong>The row below them is live.</strong> Checks, plan verdict, spend against the budget, egress denied.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Step 3: the Report"><div class="side"><div><p class="label">Step 3 · the Report button</p><h2>The Report. <span>One page for the workspace.</span></h2><ol class="rows"><li><b>01</b><span><strong>At a glance</strong>: the plan's verdict, the live checks, spend against the budget, egress refused, the product.</span></li><li><b>02</b><span><strong>The product</strong>: a link to it and the sign-in the workspace made for it. A throwaway: it goes when the workspace does.</span></li><li><b>03</b><span><strong>Ask for a change</strong>: in plain words, to a harness and a model you pick.</span></li></ol></div><figure class="shot"><img src="shots/03-report-top.jpg" width="1920" height="1078" alt="The top of a workspace report: plan verdict PASS, live checks 6 of 6, LLM spend 0.053 of 3 dollars, egress denied 4, product up; then the product with its sign-in, and a box to ask for a change."></figure></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Step 4: the plan on the Report"><div class="side"><div><p class="label">Step 4 · further down the Report</p><h2>Every ticket: <span>who, on what, how long, for how much.</span></h2><ol class="rows"><li><b>01</b><span><strong>Per delivery</strong>: the harness, the model, rounds, time, cost, files changed.</span></li><li><b>02</b><span><strong>Each record opens</strong>: the ticket, its acceptance check, the agent's summary, the diff.</span></li><li><b>03</b><span><strong>The workspace runs the check</strong>, on the checkout and the running product as they are now.</span></li></ol><p class="note">Here routing was on: the plan's small tickets went to the small model.</p></div><figure class="shot"><img src="shots/04-report-plan.jpg" width="1920" height="1087" alt="The plan on the report: three whitelabel tickets, each PASS, delivered by Claude Code on glm-5.3-flash in one round for under two cents; the third ticket's record is open, showing its task and acceptance check."></figure></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="Step 5: the product"><p class="label">Step 5 · the LibreChat button</p><h2>The product opens. <span>Behind Coder's sign-in, on the workspace's budget.</span></h2><figure class="shot cut"><img src="shots/05-product-chat.jpg" width="1920" height="880" alt="LibreChat running inside a workspace, rebranded: a banner reads Welcome to Aurora Assist, the footer reads Aurora Assist, internal use only, and a chat with kimi-k3.1-pro has been answered."></figure><div class="under"><p><strong>No public address.</strong> It is served under the workspace's own path.</p><p><strong>One account per workspace</strong>, on the Report. Nobody can register.</p><p><strong>Its chat uses the workspace's gateway key</strong>, like every harness.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="OpenHands on the same key"><p class="label">The OpenHands button</p><h2>OpenHands, on the same key. <span>Nothing to type.</span></h2><figure class="shot cut"><img src="shots/14-openhands.jpg" width="1960" height="800" alt="An OpenHands conversation in a fresh workspace: the request, the answer hello from OpenHands, and under the message box the model profile in use, named gateway."></figure><div class="under"><p><strong>It had ignored our settings.</strong> Its first screen asked for an OpenAI key: it takes its model from a saved profile, not from the environment.</p><p><strong>Now the workspace saves that profile at boot</strong>, pointed at its own proxy. The end-to-end test checks it.</p><p><strong>Its calls are traced as openhands</strong>, under the owner. A conversation starts in an empty folder, not in the checkout.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="Four people, four products"><p class="label">What the agents changed</p><h2>Four people, four products. <span>Each asked; agents made the change.</span></h2><div class="fill"><figure class="shot"><img src="shots/06-brands.jpg" width="1920" height="519" alt="Four sign-in pages side by side: Aurora Assist with a wordmark logo and welcome banner, Pico Chat likewise, Verde Help with a green logo, and a page whose heading reads Sign in to Helio Desk."></figure><div class="under"><p><strong>Aurora Assist</strong>: name, logo and banner by Claude Code, on the small model, for 5 cents.</p><p><strong>Pico Chat</strong> by OpenCode for 1 cent. <strong>Verde Help</strong> by Pi.</p><p><strong>Sign in to Helio Desk</strong>: a client change, rebuilt and restarted by OpenCode in 80 seconds.</p></div></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="A request in plain words"><div class="side"><div><p class="label">Asking in plain words</p><h2>One sentence in. <span>The check is written first.</span></h2><ol class="rows"><li><b>01</b><span><strong>A product manager typed</strong>: call the product Iris Notes, and greet every visitor.</span></li><li><b>02</b><span><strong>Before changing anything</strong>, the harness wrote how anyone could tell it is done. The workspace ran it, and it failed, as it must.</span></li><li><b>03</b><span><strong>Then the change.</strong> It is judged by that check, and the check stays on the Report to read.</span></li></ol><p class="note">Read the check: once, a harness took "banner" to mean the welcome text. The check showed that in one glance.</p></div><figure class="shot"><img src="shots/07-request-check.jpg" width="1920" height="1261" alt="A request's record on the report: the acceptance check written by the harness before it changed anything, asserting the page title, the app title, the manifest and the public banner all say Iris Notes; then the result, PASS in one round, 368 seconds, 0.492 dollars."></figure></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="Ten people at once"><p class="label">The fleet</p><h2>Ten people at once. <span>Each a Coder user with a workspace of their own.</span></h2><figure class="shot cut"><img src="shots/08-workspaces.jpg" width="1920" height="818" alt="Coder's workspace list as an admin sees it: thirteen workspaces from the same template, the simulated users' ones all running."></figure><div class="under"><p><strong>Ten roles</strong>: marketing, support, frontend, platform, design, backend, a founder, operations, a product manager, an intern.</p><p><strong>Four plans</strong> and one plain-words request, across all six harnesses and four models.</p><p><strong>An admin sees them all.</strong> Each person sees and opens only their own.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="A key and a budget each"><p class="label">In the AI gateway</p><h2>A key and a budget each. <span>Counted at the gateway.</span></h2><figure class="shot cut"><img src="shots/09-gateway-keys.jpg" width="1920" height="939" alt="The gateway's virtual keys: one per workspace with its owner and spend against budget; the intern's bar is full and red at 0.1622 dollars."></figure><div class="under"><p><strong>One key per workspace</strong>, made when it starts, revoked when it is deleted.</p><p><strong>The red bar</strong> is the intern's $0.15.</p><p><strong>Three counts agree</strong>: the Report, the gateway and the trace store, for all ten.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="The budget wall"><p class="label">The intern's Report</p><h2>The wall holds. <span>And the run stops there.</span></h2><div class="fill"><figure class="shot"><img src="shots/10-budget-wall.jpg" width="1920" height="480" alt="The intern's workspace report: plan verdict open, live checks 5 of 6 with gateway failing, LLM spend 0.162 of 0.15 dollars with a full bar."></figure><div class="under"><p><strong>At $0.16 of $0.15</strong> the gateway refused every further call.</p><p><strong>The run stopped after one ticket</strong> and said why. Before the fix it tried six more deliveries against a closed door.</p><p><strong>A little late</strong>: the gateway counts a call after it lands.</p></div></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="Traces across all workspaces"><p class="label">In Langfuse</p><h2>Every model call, from every workspace. <span>Read in one place.</span></h2><figure class="shot cut"><img src="shots/11-traces.jpg" width="1920" height="870" alt="Langfuse's tracing table across all workspaces: each trace is named after the harness that made it, claude, codex, opencode, qwen, pi, prime-agent, librechat, with counts per name on the left."></figure><div class="under"><p><strong>A trace is one delivery.</strong> Its name is the harness; its tags, the ticket and the model.</p><p><strong>Who and which workspace</strong> come from the key the gateway checked, not from the workspace.</p><p><strong>Refusals are there too.</strong> A workspace has no traces view of its own.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="A session is a workspace"><p class="label">In Langfuse</p><h2>A session is a workspace. <span>Its owner beside it.</span></h2><figure class="shot cut"><img src="shots/12-sessions.jpg" width="1920" height="829" alt="Langfuse's sessions list: one row per workspace, named ws, owner, workspace, with its duration, its owner and its number of traces."></figure><div class="under"><p><strong>Who spent what</strong>, without opening a workspace.</p><p><strong>Kept after the workspace is deleted</strong>: every round of the day is still there.</p><p><strong>For the platform team</strong>: the place to see which tickets suit which harness and model.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide wide" aria-label="The round on one page"><p class="label">fleet-board.html</p><h2>The whole round on one page.</h2><figure class="shot cut"><img src="shots/13-fleet-board.jpg" width="1760" height="800" alt="The fleet board: 10 people, 24 deliveries of which 23 passed, 68 minutes of agent time, 4.66 dollars, 76 traces; then a table of who did what."></figure><div class="under"><p><strong>Made from the collected record</strong> by <code>fleet.py board</code>.</p><p><strong>Three sources</strong> that do not depend on each other: reports, gateway, traces.</p><p><strong>Further down</strong>: the same deliveries by harness and by model.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Four rounds"><p class="label">How it got there</p><h2>Five rounds. <span>Each one broke something.</span></h2><div class="fill"><table><thead><tr><th>Round</th><th>Tickets passing</th><th>What it showed</th><th>What changed</th></tr></thead><tbody><tr><td>1</td><td class="n">12 of 25</td><td>Our own restart helper killed the agent that called it. A run kept going past its budget.</td><td>It stops exactly the product. A run stops at the wall. Requests get a check first.</td></tr><tr><td>2</td><td class="n">20 of 25</td><td>One harness waited for ever on a command that asks questions. The provider throttled another.</td><td>A ten-minute limit that stops everything the harness started.</td></tr><tr><td>3</td><td class="n">14 of 22</td><td>Four deliveries failed while the provider was throttling; the gateway's own retries did not help.</td><td>Each workspace waits and retries a throttled call itself.</td></tr><tr><td>4</td><td class="n out">22 of 25</td><td>84 calls throttled, all retried, none lost. Only the $0.15 intern's three tickets stayed open.</td><td>Nothing: this is the round in these slides.</td></tr><tr><td>5</td><td class="n">15 of 15</td><td>Six people, then a follow-up each in plain words: 6 of 7 requests passed on a check written first. The seventh's check could not pass.</td><td>OpenHands, found asking for an OpenAI key, is put on the gateway.</td></tr></tbody></table><p class="note">Twelve iterations in all, each with what was seen and what proved the fix: docs/lessons.md</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="What we learned"><p class="label">What we learned</p><h2>Six things worth keeping.</h2><div class="fill"><ol class="rows"><li><b>01</b><span><strong>When two harnesses fail one ticket the same way, suspect the platform.</strong> It was our helper, not the agents.</span></li><li><b>02</b><span><strong>A health check is not an acceptance check.</strong> A check written first makes a misreading visible. It can also be wrong: one could never pass, and cost $1.34.</span></li><li><b>03</b><span><strong>One provider key is one rate limit for everyone.</strong> Retry close to the caller, and expect it to cost time.</span></li><li><b>04</b><span><strong>The model is the biggest cost lever.</strong> The same plan: 21 cents on the default model, 3 to 5 with its small tickets routed.</span></li><li><b>05</b><span><strong>All six harnesses deliver unattended</strong>, and each fails differently when nobody is there.</span></li><li><b>06</b><span><strong>The three numbers that must agree do</strong>: the Report, the gateway and the trace store, for 10 of 10 workspaces.</span></li></ol></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="The test"><p class="label">The test</p><h2>One command. <span>It checks, then it cleans up.</span></h2><div class="run"><div><ol class="rows"><li><b>01</b><span>Creates a workspace in Autonomous mode.</span></li><li><b>02</b><span>Follows the run through public APIs only. No shell into the workspace.</span></li><li><b>03</b><span>Opens the product through Coder and signs in to it.</span></li><li><b>04</b><span>Matches the workspace's story against the gateway's and the trace store's.</span></li><li><b>05</b><span>Deletes the workspace. The key is gone; the traces are not.</span></li></ol><p class="note">The run of 2026-11-29, shortened to fit: 21 of its 34 checks. The check has grown since.<br>The latest run, whole: <span class="nw">docs/runs/e2e-last-run.json</span></p></div><pre><span class="d">$</span> <span class="h">make e2e</span>
+<span class="h">Control plane (Railway)</span>
+  PASS  coder-server answers <span class="d">— v2.39.4</span>
+  PASS  coder-gateway answers <span class="d">— 5 models behind it</span>
+  PASS  the trace store (Langfuse) answers <span class="d">— v3.227.1</span>
+  PASS  gateway refuses a model that is not on a key's list <span class="d">— 403</span>
+  PASS  gateway refuses a key that is over its budget <span class="d">— 422 budget_exceeded</span>
+<span class="h">A workspace (Modal)</span>
+  PASS  the workspace's agent dialed out <span class="d">— connected 8 s after create</span>
+  PASS  it has its own key at the gateway <span class="d">— $5 per 1d, owner admin</span>
+        <span class="d">delivery: T1 PASS by claude · T2 PASS by codex · T3 PASS by opencode</span>
+  PASS  live checks <span class="d">— 6/6 pass</span>
+  PASS  plan verdict PASS <span class="d">— T1=PASS, T2=PASS, T3=PASS</span>
+  PASS  the product opens behind Coder's sign-in, under the workspace's own path
+  PASS  the product's one account signs in, and its models come through the gateway
+  PASS  every button has an icon that loads <span class="d">— 10 of 10 load</span>
+  PASS  OpenHands is pointed at the workspace's gateway key <span class="d">— profile saved and active</span>
+  PASS  each delivery has its cost and its diff on the report
+<span class="h">Intelligence (you.com router, through the gateway)</span>
+  PASS  every model call is in the gateway's spend log <span class="d">— 25 calls</span>
+  PASS  the workspace page shows the gateway's number <span class="d">— $0.4930, both</span>
+  PASS  every model call is traced in Langfuse <span class="d">— 25 calls in 7 traces, $0.4930</span>
+  PASS  each trace names its owner, workspace, harness and ticket
+<span class="h">Teardown</span>
+  PASS  workspace deleted · its key revoked · its traces still there
+
+<span class="ok">PASS: 34 of 34 checks passed in 201 s</span></pre></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Where it stops short"><p class="label">Read this before you show it</p><h2>A demo of the shape. <span>Here is where it stops short.</span></h2><div class="fill"><ol class="rows"><li><b>01</b><span><strong>Public addresses behind logins.</strong> Production sits behind a VPN.</span></li><li><b>02</b><span><strong>The egress wall is a proxy the harness is pointed at.</strong> Production jails each process.</span></li><li><b>03</b><span><strong>No Git or Jira tokens, and nothing is pushed.</strong> The agents' work waits in the checkout for review.</span></li><li><b>04</b><span><strong>A stop ends the sandbox.</strong> Work that is not committed does not survive it.</span></li><li><b>05</b><span><strong>Nobody approves a request's check.</strong> One that could not pass used up every retry: 23 minutes and $1.34 for a two-line change.</span></li><li><b>06</b><span><strong>No fair share.</strong> One busy workspace can use up the provider's rate limit for the rest.</span></li></ol><p class="note">An OpenHands conversation starts in an empty folder, not the checkout. A call the gateway refuses outright is traced without its owner.</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+<section class="slide" aria-label="Run it yourself"><p class="label">Your turn</p><h2>Run it yourself.</h2><div class="fill"><ol class="rows"><li><b>01</b><span><strong>By hand.</strong> Sign in to Coder, create a workspace from <code>librechat-modal</code>, pick a plan and Autonomous, and open Report.</span></li><li><b>02</b><span><strong>One workspace, checked end to end.</strong> From a checkout of the repository: <code>make e2e</code>. About five minutes, under a dollar.</span></li><li><b>03</b><span><strong>Ten people.</strong> <code>python3 scripts/fleet.py up</code>, <code>watch</code>, <code>collect</code>, <code>board</code>, <code>down</code>. About fifteen minutes, about five dollars.</span></li><li><b>04</b><span><strong>To read next.</strong> <code>README.md</code> at the top of the repository, and <code>docs/lessons.md</code>: the iterations and what is still open.</span></li></ol><p class="note">The reference architecture this demo follows: scoreinforce.com/coder-reference-architecture</p></div><div class="foot"><span class="mark"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x=".75" y=".75" width="12.5" height="12.5" fill="none" stroke="#ECEDEF" stroke-width="1.5"/><rect x="7.5" y="7.5" width="3.5" height="3.5" fill="#B9D3A6"/></svg>Scoreinforce · Coder reference architecture demo</span><span class="n"></span></div></section>
+
+</div>
+</main>
+<div class="nav" aria-label="Slides"><button type="button" id="prev" aria-label="Previous slide">←</button><button type="button" id="next" aria-label="Next slide">→</button></div>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  slides.forEach((s, i) => { const n = s.querySelector('.foot .n'); if (n) n.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'); });
+  let at = 0;
+  const fit = () => { stage.style.transform = 'scale(' + Math.min(innerWidth / 1280, innerHeight / 720) + ')'; };
+  const show = (i) => {
+    at = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('on', k === at));
+    history.replaceState(null, '', '#' + (at + 1));
+  };
+  addEventListener('resize', fit);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(at + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(at - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  document.getElementById('prev').addEventListener('click', () => show(at - 1));
+  document.getElementById('next').addEventListener('click', () => show(at + 1));
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
+  fit(); show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

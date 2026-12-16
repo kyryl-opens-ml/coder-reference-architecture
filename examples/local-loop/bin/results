@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Render the deliveries as a Markdown table (stdout) and splice it into README.md at <!-- RESULTS -->.
+set -euo pipefail
+CS="$(cd "$(dirname "$0")/.." && pwd)"
+T="$CS/.results.tmp"
+{
+  echo "| # | Ticket | Verdict | Rounds | Files changed | Branch |"
+  echo "|---|--------|---------|--------|---------------|--------|"
+  for r in "$CS"/deliveries/*/result.json; do
+    [ -s "$r" ] || continue
+    jq -r '"| \(.ticket | capture("^(?<n>[0-9]+)").n) | \(.ticket | sub("^[0-9]+-";"") | sub(".md$";"") | gsub("-";" ")) | \(if .verdict=="PASS" then "**PASS**" else "FAIL" end) | \(.rounds) | \(.files | split(" ") | map(select(length>0)) | length) | `\(.branch)` |"' "$r"
+  done
+} > "$T"
+cat "$T"
+# splice into README between the marker and the following blank-line-paragraph
+awk -v f="$T" '
+  /<!-- RESULTS -->/ { print; while ((getline l < f) > 0) print l; close(f); skip=1; next }
+  skip && /^$/ { skip=0 }
+  skip && /^\|/ { next }
+  { print }
+' "$CS/README.md" > "$CS/README.md.new" && mv "$CS/README.md.new" "$CS/README.md"
+rm -f "$T"

@@ -1,0 +1,118 @@
+# Session contract — LibreChat template
+
+You are a coding agent in a disposable session on a dedicated branch of
+[LibreChat](https://github.com/LibreChat-AI/LibreChat), working one ticket. The ticket follows this
+contract. This is the local (laptop) tier of the template: sessions run one at a time in one checkout;
+on the platform each session gets its own machine with the full stack running.
+
+## Ground rules
+
+- **Scope:** change only what the ticket needs. Never touch unrelated files, never reformat code you
+  didn't change, never add dependencies.
+- **Style:** match what's around you. `api/` is CommonJS JavaScript; `client/` and `packages/*` are
+  TypeScript. Tests are Jest, colocated the way neighbouring specs are (`__tests__/` dir or `*.spec.*`
+  next to the file — copy the convention you see in that folder).
+- **Tools:** you have file tools only (read, search, edit, write). You cannot run commands. The
+  harness runs the ticket's proof (the named Jest command) right after you finish and hands you the
+  failure output once if it fails — write code you are confident runs, and read the existing specs in
+  the area to match imports and helpers exactly.
+- **Proof is the ticket's test command.** Your change is only done when that command passes. Put every
+  acceptance criterion under test.
+- **Never call work done from reasoning alone.** If the ticket or the environment makes something
+  impossible, say so plainly in the summary instead of faking it.
+
+## When you finish
+
+End your reply with:
+
+```
+## Summary
+- What changed and why (2-4 sentences)
+- Files touched (list)
+- How it is proven (the tests you added/extended and what they cover)
+```
+
+
+# Ticket
+
+# Harden addSpaceIfNeeded in api/server/utils/handleText.js
+
+`addSpaceIfNeeded` at the top of `api/server/utils/handleText.js` throws on `null`/`undefined`
+input (`text.length`). Make it return `''` for nullish input, keep existing behaviour otherwise,
+and export it alongside the module's other exports.
+
+Acceptance criteria:
+- `addSpaceIfNeeded(null)` and `addSpaceIfNeeded(undefined)` return `''`.
+- `''` stays `''`; `'a'` becomes `'a '`; `'a '` stays `'a '`.
+- The function is exported; existing exports are untouched.
+- New spec `api/server/utils/__tests__/handleText.spec.js` covers all of the above.
+  Look at `api/server/utils/__tests__/staticCache.spec.js` for the house spec style.
+
+# Proof failure — fix it
+
+Your change is in place (diff below) but the proof command failed.
+Proof command: cd api && npx jest server/utils/__tests__/handleText.spec.js --silent
+
+## Current diff
+```
+diff --git a/api/server/utils/handleText.js b/api/server/utils/handleText.js
+index 761882a..3b5cc5e 100644
+--- a/api/server/utils/handleText.js
++++ b/api/server/utils/handleText.js
+@@ -10,7 +10,13 @@ const {
+ } = require('librechat-data-provider');
+ const { sendEvent, isUserProvided } = require('@librechat/api');
+ 
+-const addSpaceIfNeeded = (text) => (text.length > 0 && !text.endsWith(' ') ? text + ' ' : text);
++const addSpaceIfNeeded = (text) => {
++  if (text === null || text === undefined) {
++    return '';
++  }
++
++  return text.length > 0 && !text.endsWith(' ') ? text + ' ' : text;
++};
+ 
+ const base = { message: true, initial: true };
+ const createOnProgress = (
+@@ -107,4 +113,5 @@ function generateConfig(key, baseURL, endpoint) {
+ module.exports = {
+   generateConfig,
+   createOnProgress,
++  addSpaceIfNeeded,
+ };
+ M api/server/utils/handleText.js
+?? api/server/utils/__tests__/handleText.spec.js
+
+```
+
+## Failure output (tail)
+```
+FAIL server/utils/__tests__/handleText.spec.js
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'server/utils/handleText.js'
+
+    Require stack:
+      server/utils/handleText.js
+      server/utils/__tests__/handleText.spec.js
+
+       8 |   defaultAssistantsVersion,
+       9 |   defaultAgentCapabilities,
+    > 10 | } = require('librechat-data-provider');
+         |     ^
+      11 | const { sendEvent, isUserProvided } = require('@librechat/api');
+      12 |
+      13 | const addSpaceIfNeeded = (text) => {
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (server/utils/handleText.js:10:5)
+      at Object.require (server/utils/__tests__/handleText.spec.js:1:20)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.238 s
+
+```
+
+Fix the code and/or tests so the proof passes. Keep the ticket scope.
