@@ -14,27 +14,27 @@ workspace, a bill per person. This is the working code behind
 
 ```mermaid
 flowchart LR
-  you["You<br>browser"]
+  you(["You"])
 
-  subgraph cp["Control plane · Railway"]
-    coder["Coder<br>UI · API · app proxy<br>Terraform provisioner"]
-    gateway["AI gateway · LiteLLM<br>a key per workspace<br>budget · allowlist · spend log"]
-    traces["Trace store · Langfuse<br>every model call, with cost"]
+  subgraph railway["Railway · control plane"]
+    coder["Coder"]
+    gateway["AI gateway<br>LiteLLM"]
+    traces[("Trace store<br>Langfuse")]
   end
 
-  subgraph ws["A workspace · one Modal Sandbox"]
-    harnesses["Six harnesses<br>Claude Code · Codex · OpenCode<br>Qwen Code · Pi · Prime Agent"]
-    product["The product<br>LibreChat · MongoDB · search"]
-    walls["Gateway proxy · egress boundary"]
-    report["Report<br>plan · deliveries · spend"]
+  subgraph modal["Modal · one sandbox per workspace"]
+    agents["Six coding agents"]
+    product["The product<br>LibreChat"]
+    boundary["Egress boundary"]
   end
 
-  router[("Inference router")]
+  router(["Inference router"])
 
   you --> coder
-  coder -->|"create · stop"| ws
-  harnesses --> walls
-  walls -->|"model calls"| gateway
+  coder -- "creates" --> agents
+  agents -- "change" --> product
+  agents --> boundary
+  boundary -- "model calls,<br>the workspace's key" --> gateway
   gateway --> traces
   gateway --> router
 ```
