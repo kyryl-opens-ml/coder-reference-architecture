@@ -13,7 +13,7 @@ workspace, a bill per person. This is the working code behind
 ## How it is built
 
 ```mermaid
-flowchart LR
+flowchart TB
   you(["You"])
 
   subgraph railway["Railway · control plane"]
