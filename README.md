@@ -1,42 +1,14 @@
 # Coder reference architecture
 
-A working reference for running coding agents across a team: a workspace per
-task, a model key per workspace, and a bill per person.
+[![ci](https://github.com/kyryl-opens-ml/coder-reference-architecture/actions/workflows/ci.yml/badge.svg)](https://github.com/kyryl-opens-ml/coder-reference-architecture/actions/workflows/ci.yml)
 
-It is the code behind [scoreinforce.com/coder-reference-architecture](https://scoreinforce.com/coder-reference-architecture/),
-which draws the design. This repository is that design deployed once, with
-one real product
-([LibreChat](https://github.com/LibreChat-AI/LibreChat)) as the codebase the
-agents work on.
+Coding agents for a whole team: a workspace per task, a model key per
+workspace, a bill per person. This is the working code behind
+[scoreinforce.com/coder-reference-architecture](https://scoreinforce.com/coder-reference-architecture/).
 
-[![The demo: a workspace's Report after three agents delivered its plan](docs/demo/poster.png)](docs/demo/demo.mp4)
+[![The hosted demo: create a workspace, three agents deliver its plan, read the bill](docs/demo/preview.gif)](docs/demo/demo.mp4)
 
-*A minute and a half, recorded from the hosted demo: [`docs/demo/demo.mp4`](docs/demo/demo.mp4).
-How it was recorded: [`docs/demo/`](docs/demo/README.md).*
-
-## What it does
-
-You pick a template and say what the workspace is for: a plan of tickets, a
-brand, a daily budget. Coder builds a sandbox with the product running in it
-and six coding agents installed (the docs call each one a *harness*: Claude
-Code, Codex, OpenCode, Qwen Code, Pi, Prime Agent). With nobody attached,
-the agents take a ticket each; the workspace, not the agent, runs each ticket's acceptance
-check. You read the result on one page: who delivered what, on which model,
-for how much, and what the egress boundary refused. Then you ask for the
-next change in plain words.
-
-Around that loop are the walls that make it safe to hand to many people:
-
-- **A key per workspace.** Every model call goes through an AI gateway on
-  the workspace's own key, with a daily budget, a model allowlist and a cap
-  per person. The provider's key exists in one place, the gateway.
-- **An egress boundary.** The agents' terminals reach an allowlist of hosts.
-  A direct call to a model provider is refused and logged.
-- **A trace per delivery.** Every call is in the trace store under its
-  owner, its workspace, its harness and its ticket, and stays there after
-  the workspace is deleted.
-- **A gate.** Sign-up is closed. People are invited, each with a spend cap
-  and a workspace limit of their own.
+**[Watch the 90-second video](docs/demo/demo.mp4)** · **[Try the hosted demo](#the-hosted-demo)** · **[Run your own](#run-your-own)**
 
 ## How it is built
 
@@ -67,11 +39,72 @@ flowchart LR
   gateway --> router
 ```
 
-Three clouds, on purpose: the control plane on [Railway](https://railway.com),
-every workspace its own [Modal](https://modal.com) Sandbox, models from one
-inference router ([you.com](https://api.you.com)) that only the gateway can
-reach. [How it works](docs/how-it-works.md) follows one model call across all
-three.
+The control plane runs on [Railway](https://railway.com), every workspace is
+its own [Modal](https://modal.com) Sandbox, and the models come from one
+inference router that only the gateway can reach.
+[How it works](docs/how-it-works.md) follows one model call across all three.
+
+## What you see
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/getting-started/shots/02-workspace.jpg"><img src="docs/getting-started/shots/02-workspace.jpg" alt="A Coder workspace page: one button per agent and tool, and a live row of plan progress, spend and denied egress"></a>
+      <br><b>A workspace.</b> Six agents and the product, one click each.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/getting-started/shots/05-product-chat.jpg"><img src="docs/getting-started/shots/05-product-chat.jpg" alt="LibreChat running in the workspace under the brand the agents gave it, answering through the gateway"></a>
+      <br><b>The product.</b> A running copy that the agents change.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/getting-started/shots/03-report-top.jpg"><img src="docs/getting-started/shots/03-report-top.jpg" alt="The workspace Report: plan verdict PASS, six of six live checks, model spend against the budget, four egress attempts denied"></a>
+      <br><b>The Report.</b> Verdict, spend and refused egress on one page.
+    </td>
+    <td valign="top">
+      <a href="docs/getting-started/shots/04-report-plan.jpg"><img src="docs/getting-started/shots/04-report-plan.jpg" alt="The plan in the Report: three tickets, each with PASS, the agent and model that delivered it, its time and its cost"></a>
+      <br><b>The plan.</b> Who delivered each ticket, on which model, for how much.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/getting-started/shots/09-gateway-keys.jpg"><img src="docs/getting-started/shots/09-gateway-keys.jpg" alt="The AI gateway's key list: one key per workspace, each with its owner and its spend against a daily budget"></a>
+      <br><b>The gateway.</b> A key and a daily budget per workspace.
+    </td>
+    <td valign="top">
+      <a href="docs/getting-started/shots/11-traces.jpg"><img src="docs/getting-started/shots/11-traces.jpg" alt="The trace store: every model call listed with the agent that made it, its input and its output"></a>
+      <br><b>The traces.</b> Every model call, kept after the workspace is gone.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="docs/getting-started/shots/08-workspaces.jpg"><img src="docs/getting-started/shots/08-workspaces.jpg" alt="Coder's workspace list: one running workspace per person, all from the same template"></a>
+      <br><b>The team.</b> One template, a sandbox per person.
+    </td>
+    <td valign="top">
+      <a href="docs/getting-started/shots/13-fleet-board.jpg"><img src="docs/getting-started/shots/13-fleet-board.jpg" alt="The fleet board: ten simulated people, their deliveries, agent time and model spend, with a verdict per person"></a>
+      <br><b>The fleet.</b> Ten simulated people at once: deliveries, time, spend.
+    </td>
+  </tr>
+</table>
+
+| More to open | |
+|---|---|
+| [The video](docs/demo/demo.mp4) | 90 seconds from the hosted demo ([how it is recorded](docs/demo/README.md)). |
+| [The walk as slides](docs/getting-started/index.html) | A [screenshot](docs/getting-started/shots/) of every step. Open the file in a browser. |
+| [An end-to-end record](docs/runs/e2e-last-run.json) | 38 checks on one workspace, each with what it saw. |
+| [The fleet board](docs/runs/fleet-board.html) | Ten simulated people on one page. Open the file in a browser. |
+| [Ten delivery records](examples/local-loop/deliveries/) | The loop on one laptop: a ticket, a diff and a proof each. |
+
+## What makes it safe to share
+
+| | |
+|---|---|
+| **A key per workspace** | A daily budget, a model allowlist and a cap per person. The provider's key lives only in the gateway. |
+| **An egress boundary** | Agents reach an allowlist of hosts. A direct call to a model provider is refused and logged. |
+| **A check the agent does not run** | The workspace runs each ticket's acceptance check, not the agent. |
+| **A gate** | Invitation only, with a spend cap and a workspace limit per person. |
 
 ## The hosted demo
 
@@ -79,69 +112,42 @@ three.
 |---|---|
 | Coder | <https://coder-production-482595f1.up.railway.app> |
 | The control plane | [the Railway project](https://railway.com/project/573b31fa-3637-4b60-92db-b79ab515e993), read-only |
-| A login | [ask for one](https://scoreinforce.com/#contact): it comes with $5 of model spend a day and two workspaces |
+| A login | [ask for one](https://scoreinforce.com/#contact): $5 of model spend a day and two workspaces |
 
-Sign-up is closed because every workspace spends real money on models.
-Once you have a login, [try it](docs/try-it.md) takes ten minutes in a
-browser: create a workspace, watch three agents deliver its plan, open the
-product they changed, ask for one more change, read the bill.
+With a login, [Try it](docs/try-it.md) is ten minutes in a browser.
 
 ## Run your own
 
 You need a Railway project, a Modal account and a key for an inference
-router. [Deploy your own](docs/deploy.md) is the whole path; day to day it is
-four commands:
+router. [Deploy your own](docs/deploy.md) is the whole path. Day to day:
 
 ```bash
 make env         # build the local env file from the Railway project
 make deploy      # the control plane's two images
 make template    # the Coder template
 make e2e         # one workspace end to end, then delete it
+make check       # lint and unit tests, from a checkout alone
 ```
 
-[Operating a public demo](docs/operations.md) covers who gets in, what one
-person can spend, and how to make the Railway project public without
-showing a secret.
-
-## What is in this repository
+## In this repository
 
 | Path | What it is |
 |---|---|
-| [`control-plane/coder/`](control-plane/coder/) | The Coder service's image: Coder, Terraform and the Modal client, each pinned, running as a user. |
-| [`control-plane/gateway/`](control-plane/gateway/) | The AI gateway's image: LiteLLM pinned by digest, the models and their prices, and the hook that says whose each call is. |
-| [`control-plane/langfuse/`](control-plane/langfuse/) | The trace store: Langfuse as six Railway services, deployed by one script. |
-| [`template/`](template/) | The Coder template: `main.tf`, the workspace's gateway key (`gateway_key.py`), its sandbox and image (`modal_sandbox.py`). |
-| [`template/sandbox/`](template/sandbox/) | What runs inside a workspace: boot, the gateway proxy, the egress boundary, the Report, the plans and the session tools. |
-| [`scripts/`](scripts/) | For operators: the end-to-end check (`e2e.py`), ten simulated people (`fleet.py`), the gate (`access.py`), the local env file (`demo_env.py`), the public-project audit (`public_audit.py`). |
-| [`tests/`](tests/) | Unit tests for the parts that decide something: limits, attribution, the allowlist, the audit. |
-| [`examples/local-loop/`](examples/local-loop/) | The same loop on one laptop, with no platform at all: ten tickets, ten delivery records. Start here if the rest looks like a lot. |
+| [`control-plane/`](control-plane/) | What runs on Railway: [Coder](control-plane/coder/), the [AI gateway](control-plane/gateway/), the [trace store](control-plane/langfuse/). |
+| [`template/`](template/) | The Coder template, and [what runs inside a workspace](template/sandbox/). |
+| [`scripts/`](scripts/) | The end-to-end check, the simulated fleet, the gate, the public-project audit. |
+| [`tests/`](tests/) | Unit tests for the parts that decide something: limits, attribution, the allowlist. |
+| [`examples/local-loop/`](examples/local-loop/) | The loop on one laptop, with no platform. Start here. |
 | [`docs/`](docs/) | [Try it](docs/try-it.md) · [How it works](docs/how-it-works.md) · [Deploy](docs/deploy.md) · [Operate](docs/operations.md) · [Checks](docs/checks.md) · [Demo vs production](docs/demo-vs-production.md) · [Lessons](docs/lessons.md) |
 
-## Is it checked?
+## Scope
 
-`make check` lints and runs the unit tests; it needs only a checkout. `make
-e2e` checks a deployment from outside, through public APIs: it creates a
-workspace, lets three harnesses deliver a plan unattended, then verifies the
-walls, the product, the bill in three places and the teardown.
+A demo of a shape, not a product to install.
+[Demo vs production](docs/demo-vs-production.md) lists what a production
+build adds, and [Security](SECURITY.md) says what the walls here do and do
+not defend.
 
-**Last run: 2026-12-16, 37 of 38 checks in 331 seconds, $0.52 of model
-spend**, after redeploying the control plane from this repository. The one
-that failed is a finding, not a flake: two stopped workspaces from before
-the move keep two old template versions usable. The record is
-[`docs/runs/e2e-last-run.json`](docs/runs/e2e-last-run.json); what each
-check means, and the honest edges of the result, are in
-[Checks](docs/checks.md). Ten simulated people using it at once, and what
-five rounds of that taught, are in [Lessons](docs/lessons.md).
-
-## What this is not
-
-A demo of a shape, not a product to install. It has one template, password
-sign-in, path-based apps and an egress boundary that is a proxy, not a
-network policy. [Demo vs production](docs/demo-vs-production.md) compares it
-box by box with the architecture page and lists what a production build
-adds. [Security](SECURITY.md) says what the walls here do and do not defend.
-
-## Licence and credits
+## Licence
 
 [Apache 2.0](LICENSE). Built on [Coder](https://github.com/coder/coder),
 [LiteLLM](https://github.com/BerriAI/litellm),
