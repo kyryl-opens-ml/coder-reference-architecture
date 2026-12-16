@@ -1,0 +1,8 @@
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+Claude Code doesn't recognize the model "kimi-k3.1-pro", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"kimi-k3.1-pro","query_source":"sdk"}
+## Summary
+- Extended `groupConversations` coverage for today’s midnight boundary, descending order within the Today group, and missing/invalid `updatedAt` fallback behavior.
+- Added a minimal fix so invalid dates fall back to `createdAt`, then the current date, instead of creating a `" NaN"` group.
+- Files touched: `client/src/utils/convos.spec.ts`, `client/src/utils/convos.ts`.
+- Proof: the new specs cover all added cases without changing existing tests. Jest could not be executed in this file-only session; the harness must run the ticket’s test command.

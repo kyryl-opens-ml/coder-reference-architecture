@@ -1,0 +1,6 @@
+PASS src/utils/convos.spec.ts
+
+Test Suites: 1 passed, 1 total
+Tests:       105 passed, 105 total
+Snapshots:   0 total
+Time:        3.255 s

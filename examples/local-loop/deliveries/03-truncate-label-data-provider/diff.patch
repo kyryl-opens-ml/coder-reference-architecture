@@ -1,0 +1,68 @@
+diff --git a/packages/data-provider/src/index.ts b/packages/data-provider/src/index.ts
+index c92f8aa..daae0b7 100644
+--- a/packages/data-provider/src/index.ts
++++ b/packages/data-provider/src/index.ts
+@@ -93,6 +93,7 @@ export * from './providers';
+ export * from './svg';
+ /* general helpers */
+ export * from './utils';
++export * from './truncateLabel';
+ export * from './zod';
+ export * from './actions';
+ export * from './twoFactor';
+diff --git a/packages/data-provider/src/truncateLabel.spec.ts b/packages/data-provider/src/truncateLabel.spec.ts
+new file mode 100644
+index 0000000..3f71445
+--- /dev/null
++++ b/packages/data-provider/src/truncateLabel.spec.ts
+@@ -0,0 +1,32 @@
++import { truncateLabel } from './truncateLabel';
++
++describe('truncateLabel', () => {
++  it('returns labels unchanged when their length is at or below max', () => {
++    expect(truncateLabel('short')).toBe('short');
++    expect(truncateLabel('12345', 5)).toBe('12345');
++    expect(truncateLabel('a'.repeat(30))).toBe('a'.repeat(30));
++  });
++
++  it('truncates to the default max of 30 characters', () => {
++    const result = truncateLabel('a'.repeat(31));
++
++    expect(result).toBe(`${'a'.repeat(29)}…`);
++    expect(result).toHaveLength(30);
++  });
++
++  it('truncates to a custom max with a single ellipsis character', () => {
++    const result = truncateLabel('abcdefghij', 5);
++
++    expect(result).toBe('abcd…');
++    expect(result).toHaveLength(5);
++  });
++
++  it.each([1, 0, -1])('returns an ellipsis when max is %s', (max) => {
++    expect(truncateLabel('label', max)).toBe('…');
++  });
++
++  it('returns an empty string for nullish labels', () => {
++    expect(truncateLabel(null)).toBe('');
++    expect(truncateLabel(undefined)).toBe('');
++  });
++});
+diff --git a/packages/data-provider/src/truncateLabel.ts b/packages/data-provider/src/truncateLabel.ts
+new file mode 100644
+index 0000000..b31209f
+--- /dev/null
++++ b/packages/data-provider/src/truncateLabel.ts
+@@ -0,0 +1,12 @@
++export function truncateLabel(label: string | null | undefined, max = 30): string {
++  if (label == null) {
++    return '';
++  }
++  if (max < 2) {
++    return '…';
++  }
++  if (label.length <= max) {
++    return label;
++  }
++  return `${label.slice(0, max - 1)}…`;
++}

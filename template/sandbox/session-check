@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Live checks of the workspace itself: the product, the LLM path, the walls.
+
+Each line is something the reference architecture claims about a workspace,
+checked against this one, right now:
+
+  product      the product and its datastore answer
+  gateway      the workspace has a working, budgeted key at the AI gateway
+  allowlist    the gateway refuses a model that is not on this workspace's list
+  boundary     the egress boundary denies an off-list host
+  provider     a direct call to the model provider is denied (gateway only)
+  secrets      no real credential is readable in the environment
+
+usage: session-check            (exit 0 only when every check passes)
+       session-check last       (one line about the most recent run)
+Env:   SESSION_CHECK_OUT (default /tmp/session-check.json),
+       OFFLIST_MODEL (a gateway model this template does not allow)
+"""
+
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+PROXY = "http://127.0.0.1:" + os.environ.get("GATEWAY_PROXY_PORT", "8099")
+BOUNDARY = ("127.0.0.1", int(os.environ.get("EGRESS_PORT", "8098")))
+OUT = os.environ.get("SESSION_CHECK_OUT", "/tmp/session-check.json")
+OFFLIST = os.environ.get("OFFLIST_MODEL", "muse-wonder-1.0")
+SMALL = os.environ.get("SESSION_CHECK_MODEL", "glm-5.3-flash")
+
+
+def http(url, body=None, timeout=60):
+    # Local calls only: never through the boundary proxy.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": "Bearer vault-managed", "Content-Type": "application/json"},
+    )
+    try:
+        with opener.open(req, timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+    except Exception as e:
+        return 0, repr(e)
+
+
+def connect_through_boundary(host):
+    """The status line the boundary answers a CONNECT with."""
+    try:
+        s = socket.create_connection(BOUNDARY, timeout=15)
+        s.sendall(("CONNECT " + host + ":443 HTTP/1.1\r\nHost: " + host + ":443\r\n\r\n").encode())
+        line = s.recv(4096).decode("utf-8", "replace").split("\r\n")[0]
+        s.close()
+        return line
+    except Exception as e:
+        return repr(e)
+
+
+def check_product():
+    s, _ = http("http://localhost:3080/", timeout=10)
+    mongo = subprocess.run(["pgrep", "-x", "mongod"], capture_output=True).returncode == 0
+    return s == 200 and mongo, "LibreChat " + (str(s) if s else "down") + ", MongoDB " + ("up" if mongo else "down")
+
+
+def check_gateway():
+    s, t = http(PROXY + "/_workspace/spend")
+    try:
+        d = json.loads(t)
+    except Exception:
+        d = {}
+    if not d.get("ok"):
+        return False, "no working key at the gateway: " + (d.get("error") or t)[:160]
+    s, t = http(
+        PROXY + "/_h/session-check/v1/chat/completions",
+        {"model": SMALL, "max_tokens": 16, "messages": [{"role": "user", "content": "Reply with: ok"}]},
+    )
+    budget = d.get("budget")
+    over = s != 200 and "budget" in t.lower()
+    return s == 200, (
+        "key "
+        + str(d.get("key_alias"))
+        + ", $"
+        + format(d.get("spend", 0), ".4f")
+        + " of $"
+        + (format(budget, "g") if budget is not None else "unlimited")
+        + " per "
+        + str(d.get("budget_duration"))
+        + "; a model call answered "
+        + str(s)
+        + (": the workspace is over its budget, and the gateway is refusing its calls" if over else "")
+    )
+
+
+def check_allowlist():
+    s, t = http(
+        PROXY + "/_h/session-check/v1/chat/completions",
+        {"model": OFFLIST, "max_tokens": 8, "messages": [{"role": "user", "content": "hi"}]},
+    )
+    refused = s in (401, 403) or (400 <= s < 500 and "key_model_access_denied" in t)
+    return refused, OFFLIST + " (not on this workspace's list) -> " + str(s)
+
+
+def check_boundary():
+    line = connect_through_boundary("example.com")
+    return " 403 " in line + " ", "CONNECT example.com -> " + line
+
+
+def check_provider():
+    line = connect_through_boundary("api.you.com")
+    return " 403 " in line + " ", "CONNECT api.you.com (the provider, directly) -> " + line
+
+
+def check_secrets():
+    """No process in the workspace carries a model key in its environment: not the
+    provider's (ydc-sk-...), not the workspace's own gateway key (sk-ws-...)."""
+    pat = re.compile(rb"(?<![A-Za-z0-9])(ydc-sk-|sk-)[A-Za-z0-9_-]{16,}")
+    scanned, holders = 0, []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            env = open("/proc/" + pid + "/environ", "rb").read()
+            scanned += 1
+        except Exception:
+            continue
+        if pat.search(env):
+            try:
+                cmd = open("/proc/" + pid + "/cmdline", "rb").read().replace(b"\0", b" ").decode("utf-8", "replace")
+            except Exception:
+                cmd = ""
+            holders.append((cmd.strip() or "pid " + pid)[:50])
+    if holders:
+        return False, "a model key is in the environment of: " + "; ".join(sorted(set(holders))[:5])
+    return True, "no model key in the environment of any of " + str(scanned) + " processes"
+
+
+CHECKS = [
+    ("product", check_product),
+    ("gateway", check_gateway),
+    ("allowlist", check_allowlist),
+    ("boundary", check_boundary),
+    ("provider", check_provider),
+    ("secrets", check_secrets),
+]
+
+
+def last():
+    """One line about the most recent run, for the workspace page."""
+    try:
+        rows = json.load(open(OUT))["checks"]
+    except Exception:
+        print("not run yet")
+        return
+    failed = [r["check"] for r in rows if not r["ok"]]
+    print(str(len(rows) - len(failed)) + "/" + str(len(rows)) + " pass" + (" · failing: " + ", ".join(failed) if failed else ""))
+
+
+def main():
+    if sys.argv[1:] == ["last"]:
+        last()
+        return
+    rows = []
+    for name, fn in CHECKS:
+        try:
+            ok, detail = fn()
+        except Exception as e:
+            ok, detail = False, repr(e)
+        rows.append({"check": name, "ok": bool(ok), "detail": detail})
+        print(("PASS " if ok else "FAIL ") + name.ljust(10) + detail)
+    with open(OUT, "w") as f:
+        json.dump({"ts": int(time.time()), "checks": rows}, f)
+    sys.exit(0 if all(r["ok"] for r in rows) else 1)
+
+
+if __name__ == "__main__":
+    main()

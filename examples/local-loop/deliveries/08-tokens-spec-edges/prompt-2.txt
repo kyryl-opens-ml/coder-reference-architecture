@@ -1,0 +1,142 @@
+# Session contract — LibreChat template
+
+You are a coding agent in a disposable session on a dedicated branch of
+[LibreChat](https://github.com/LibreChat-AI/LibreChat), working one ticket. The ticket follows this
+contract. This is the local (laptop) tier of the template: sessions run one at a time in one checkout;
+on the platform each session gets its own machine with the full stack running.
+
+## Ground rules
+
+- **Scope:** change only what the ticket needs. Never touch unrelated files, never reformat code you
+  didn't change, never add dependencies.
+- **Style:** match what's around you. `api/` is CommonJS JavaScript; `client/` and `packages/*` are
+  TypeScript. Tests are Jest, colocated the way neighbouring specs are (`__tests__/` dir or `*.spec.*`
+  next to the file — copy the convention you see in that folder).
+- **Tools:** you have file tools only (read, search, edit, write). You cannot run commands. The
+  harness runs the ticket's proof (the named Jest command) right after you finish and hands you the
+  failure output once if it fails — write code you are confident runs, and read the existing specs in
+  the area to match imports and helpers exactly.
+- **Proof is the ticket's test command.** Your change is only done when that command passes. Put every
+  acceptance criterion under test.
+- **Never call work done from reasoning alone.** If the ticket or the environment makes something
+  impossible, say so plainly in the summary instead of faking it.
+
+## When you finish
+
+End your reply with:
+
+```
+## Summary
+- What changed and why (2-4 sentences)
+- Files touched (list)
+- How it is proven (the tests you added/extended and what they cover)
+```
+
+
+# Ticket
+
+# Extend api tokens.spec with model-matching edge cases
+
+`api/utils/tokens.spec.js` tests the token/model helpers it imports. Read the spec and the module
+it imports from, then extend the spec with uncovered edge cases for `matchModelName` and
+`getModelMaxTokens`: an unknown model name; a vendor-prefixed name; empty string; wrong input type.
+Honour the note at the top of the file: no hard-coded token values — derive expectations from the
+exported maps. Only change implementation if a new test exposes a crash, and keep any fix minimal.
+Do not weaken or delete existing tests.
+
+# Proof failure — fix it
+
+Your change is in place (diff below) but the proof command failed.
+Proof command: cd api && npx jest utils/tokens.spec.js --silent
+
+## Current diff
+```
+diff --git a/api/utils/tokens.spec.js b/api/utils/tokens.spec.js
+index b469906..fe8364d 100644
+--- a/api/utils/tokens.spec.js
++++ b/api/utils/tokens.spec.js
+@@ -2111,3 +2111,55 @@ describe('Mistral Model Tests', () => {
+     });
+   });
+ });
++
++describe('model matching edge cases', () => {
++  const openAIMaxTokens = maxTokensMap[EModelEndpoint.openAI];
++  const knownModelName = 'gpt-4-32k';
++  const vendorPrefixedModelName = `openai/${knownModelName}`;
++  const unknownVendorPrefixedModelName = 'unknown-vendor/unknown-model';
++
++  describe('matchModelName', () => {
++    it('should preserve an unknown vendor-prefixed model name', () => {
++      expect(matchModelName(unknownVendorPrefixedModelName)).toBe(
++        unknownVendorPrefixedModelName,
++      );
++    });
++
++    it('should match a vendor-prefixed model to an exported map key', () => {
++      expect(openAIMaxTokens[knownModelName]).toBeDefined();
++      expect(matchModelName(vendorPrefixedModelName)).toBe(knownModelName);
++    });
++
++    it('should preserve an empty model name', () => {
++      expect(matchModelName('')).toBe('');
++    });
++
++    it('should return undefined for wrong input types', () => {
++      [undefined, null, 123, true, false, {}, []].forEach((input) => {
++        expect(matchModelName(input)).toBeUndefined();
++      });
++    });
++  });
++
++  describe('getModelMaxTokens', () => {
++    it('should return undefined for an unknown vendor-prefixed model name', () => {
++      expect(getModelMaxTokens(unknownVendorPrefixedModelName)).toBeUndefined();
++    });
++
++    it('should use the exported map value for a vendor-prefixed model', () => {
++      expect(getModelMaxTokens(vendorPrefixedModelName)).toBe(
++        openAIMaxTokens[knownModelName],
++      );
++    });
++
++    it('should return undefined for an empty model name', () => {
++      expect(getModelMaxTokens('')).toBeUndefined();
++    });
++
++    it('should return undefined for wrong input types', () => {
++      [undefined, null, 123, true, false, {}, []].forEach((input) => {
++        expect(getModelMaxTokens(input)).toBeUndefined();
++      });
++    });
++  });
++});
+ M api/utils/tokens.spec.js
+
+```
+
+## Failure output (tail)
+```
+FAIL utils/tokens.spec.js
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'utils/tokens.spec.js'
+
+      1 | /** Note: No hard-coded values should be used in this file. */
+    > 2 | const { EModelEndpoint } = require('librechat-data-provider');
+        |                            ^
+      3 | const {
+      4 |   maxTokensMap,
+      5 |   matchModelName,
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (utils/tokens.spec.js:2:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.789 s
+
+```
+
+Fix the code and/or tests so the proof passes. Keep the ticket scope.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/kyryl-opens-ml/coder-reference-architecture/security/policy
+    about: Please report it privately, not in an issue.
+  - name: A login for the hosted demo
+    url: https://scoreinforce.com/#contact
+    about: Sign-up is closed; ask for a login here.

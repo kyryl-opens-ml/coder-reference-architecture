@@ -1,0 +1,65 @@
+diff --git a/api/server/utils/__tests__/handleText.spec.js b/api/server/utils/__tests__/handleText.spec.js
+new file mode 100644
+index 0000000..7f05f0d
+--- /dev/null
++++ b/api/server/utils/__tests__/handleText.spec.js
+@@ -0,0 +1,34 @@
++jest.mock('librechat-data-provider', () => ({}), { virtual: true });
++jest.mock('@librechat/api', () => ({}), { virtual: true });
++
++const handleText = require('../handleText');
++
++const { addSpaceIfNeeded } = handleText;
++
++describe('addSpaceIfNeeded', () => {
++  it('should be exported alongside the existing utilities', () => {
++    expect(addSpaceIfNeeded).toEqual(expect.any(Function));
++    expect(handleText.generateConfig).toEqual(expect.any(Function));
++    expect(handleText.createOnProgress).toEqual(expect.any(Function));
++  });
++
++  it('should return an empty string for null', () => {
++    expect(addSpaceIfNeeded(null)).toBe('');
++  });
++
++  it('should return an empty string for undefined', () => {
++    expect(addSpaceIfNeeded(undefined)).toBe('');
++  });
++
++  it('should preserve an empty string', () => {
++    expect(addSpaceIfNeeded('')).toBe('');
++  });
++
++  it('should append a space to text without a trailing space', () => {
++    expect(addSpaceIfNeeded('a')).toBe('a ');
++  });
++
++  it('should preserve text with a trailing space', () => {
++    expect(addSpaceIfNeeded('a ')).toBe('a ');
++  });
++});
+diff --git a/api/server/utils/handleText.js b/api/server/utils/handleText.js
+index 761882a..3b5cc5e 100644
+--- a/api/server/utils/handleText.js
++++ b/api/server/utils/handleText.js
+@@ -10,7 +10,13 @@ const {
+ } = require('librechat-data-provider');
+ const { sendEvent, isUserProvided } = require('@librechat/api');
+ 
+-const addSpaceIfNeeded = (text) => (text.length > 0 && !text.endsWith(' ') ? text + ' ' : text);
++const addSpaceIfNeeded = (text) => {
++  if (text === null || text === undefined) {
++    return '';
++  }
++
++  return text.length > 0 && !text.endsWith(' ') ? text + ' ' : text;
++};
+ 
+ const base = { message: true, initial: true };
+ const createOnProgress = (
+@@ -107,4 +113,5 @@ function generateConfig(key, baseURL, endpoint) {
+ module.exports = {
+   generateConfig,
+   createOnProgress,
++  addSpaceIfNeeded,
+ };

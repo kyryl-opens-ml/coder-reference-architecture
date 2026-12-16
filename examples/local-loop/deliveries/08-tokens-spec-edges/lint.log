@@ -1,0 +1,8 @@
+
+work/LibreChat/api/utils/tokens.spec.js
+  2138:67  error  Replace `⏎········unknownVendorPrefixedModelName,⏎······` with `unknownVendorPrefixedModelName`    prettier/prettier
+  2165:63  error  Replace `⏎········openAIMaxTokens[knownModelName],⏎······` with `openAIMaxTokens[knownModelName]`  prettier/prettier
+
+✖ 2 problems (2 errors, 0 warnings)
+  2 errors and 0 warnings potentially fixable with the `--fix` option.
+

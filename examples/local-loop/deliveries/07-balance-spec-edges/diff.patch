@@ -1,0 +1,197 @@
+diff --git a/packages/data-provider/src/balance.spec.ts b/packages/data-provider/src/balance.spec.ts
+index 1647264..10c0bef 100644
+--- a/packages/data-provider/src/balance.spec.ts
++++ b/packages/data-provider/src/balance.spec.ts
+@@ -1,5 +1,11 @@
+-import { getRefillEligibilityDate } from './balance';
+ import type { RefillIntervalUnit } from './balance';
++import {
++  getAnchoredBoundaryAfter,
++  getGrantedAllotment,
++  getNextRefillDate,
++  getRefillEligibilityDate,
++  isBalanceRefillDue,
++} from './balance';
+ 
+ describe('getRefillEligibilityDate', () => {
+   it.each([
+@@ -46,4 +52,179 @@ describe('getRefillEligibilityDate', () => {
+ 
+     expect(getRefillEligibilityDate(lastRefill, 1, unknownUnit)).toEqual(lastRefill);
+   });
++
++  it.each([
++    ['seconds', -30, '2026-05-05T15:59:30.000Z'],
++    ['minutes', -15, '2026-05-05T15:45:00.000Z'],
++    ['hours', -2, '2026-05-05T14:00:00.000Z'],
++    ['days', -1, '2026-05-04T16:00:00.000Z'],
++    ['weeks', -1, '2026-04-28T16:00:00.000Z'],
++    ['months', -1, '2026-04-05T16:00:00.000Z'],
++  ] as const)(
++    'subtracts a negative %s interval',
++    (unit: RefillIntervalUnit, value: number, expected: string) => {
++      const lastRefill = new Date('2026-05-05T16:00:00.000Z');
++
++      expect(getRefillEligibilityDate(lastRefill, value, unit)).toEqual(new Date(expected));
++    },
++  );
++
++  it('returns an invalid Date when a very large interval exceeds the Date range', () => {
++    const result = getRefillEligibilityDate(
++      new Date('2026-05-05T16:00:00.000Z'),
++      Number.MAX_SAFE_INTEGER,
++      'days',
++    );
++
++    expect(result.getTime()).toBeNaN();
++  });
++
++  it.each([NaN, Infinity, -Infinity])('returns an invalid Date for a %s interval', (value) => {
++    const result = getRefillEligibilityDate(new Date('2026-05-05T16:00:00.000Z'), value, 'days');
++
++    expect(result.getTime()).toBeNaN();
++  });
++});
++
++describe('getAnchoredBoundaryAfter', () => {
++  const after = new Date('2026-05-05T16:00:00.000Z');
++  const anchor = { time: Date.parse('2026-05-01T16:00:00.000Z'), offsetMs: 0 };
++
++  it.each([0, -1])('returns null for a non-positive interval of %s', (value) => {
++    expect(getAnchoredBoundaryAfter(after, anchor, value, 'days')).toBeNull();
++  });
++
++  it.each([NaN, Infinity, -Infinity])('returns null for a %s interval', (value) => {
++    expect(getAnchoredBoundaryAfter(after, anchor, value, 'days')).toBeNull();
++  });
++
++  it('returns an invalid Date when a very large interval exceeds the Date range', () => {
++    const result = getAnchoredBoundaryAfter(after, anchor, Number.MAX_SAFE_INTEGER, 'days');
++
++    expect(result).toBeInstanceOf(Date);
++    expect(result?.getTime()).toBeNaN();
++  });
++});
++
++describe('getGrantedAllotment', () => {
++  const record = {
++    allottedAt: '2026-05-05T16:00:00.000Z',
++    lastRefill: '2026-05-05T16:00:00.000Z',
++  };
++
++  it.each([0, -1, NaN, -Infinity])('returns null for an allotment of %s', (allotment) => {
++    expect(getGrantedAllotment({ ...record, allotment })).toBeNull();
++  });
++
++  it.each([Number.MAX_VALUE, Infinity])('returns a positive allotment of %s', (allotment) => {
++    expect(getGrantedAllotment({ ...record, allotment })).toBe(allotment);
++  });
++});
++
++describe('getNextRefillDate', () => {
++  const record = {
++    lastRefill: '2026-05-05T16:00:00.000Z',
++    refillIntervalUnit: 'days' as const,
++  };
++
++  it('returns lastRefill for a zero-value rolling interval', () => {
++    expect(getNextRefillDate({ ...record, refillIntervalValue: 0 })).toEqual(
++      new Date(record.lastRefill),
++    );
++  });
++
++  it('subtracts a negative rolling interval', () => {
++    expect(getNextRefillDate({ ...record, refillIntervalValue: -1 })).toEqual(
++      new Date('2026-05-04T16:00:00.000Z'),
++    );
++  });
++
++  it('returns an invalid Date when a very large rolling interval exceeds the Date range', () => {
++    const result = getNextRefillDate({
++      ...record,
++      refillIntervalValue: Number.MAX_SAFE_INTEGER,
++    });
++
++    expect(result?.getTime()).toBeNaN();
++  });
++
++  it.each([NaN, Infinity, -Infinity])(
++    'returns an invalid Date for a %s rolling interval',
++    (refillIntervalValue) => {
++      const result = getNextRefillDate({ ...record, refillIntervalValue });
++
++      expect(result?.getTime()).toBeNaN();
++    },
++  );
++
++  it.each([0, -1, NaN, Infinity, -Infinity])(
++    'returns null for a %s interval with a valid anchor',
++    (refillIntervalValue) => {
++      expect(
++        getNextRefillDate({
++          ...record,
++          refillIntervalValue,
++          refillAnchor: '2026-05-01T16:00:00.000Z',
++        }),
++      ).toBeNull();
++    },
++  );
++});
++
++describe('isBalanceRefillDue', () => {
++  const record = {
++    autoRefillEnabled: true,
++    refillAmount: 100,
++    refillMode: 'add' as const,
++    lastRefill: '2026-05-05T16:00:00.000Z',
++    refillIntervalValue: 1,
++    refillIntervalUnit: 'days' as const,
++  };
++  const now = new Date('2026-05-06T16:00:00.000Z');
++
++  it.each([0, -1, NaN, -Infinity])('is not due for a refill amount of %s', (refillAmount) => {
++    expect(isBalanceRefillDue({ ...record, refillAmount }, now)).toBe(false);
++  });
++
++  it.each([Number.MAX_VALUE, Infinity])('is due for a refill amount of %s', (refillAmount) => {
++    expect(isBalanceRefillDue({ ...record, refillAmount }, now)).toBe(true);
++  });
++
++  it.each([
++    [0, true],
++    [-1, true],
++    [Number.MAX_SAFE_INTEGER, false],
++    [NaN, false],
++    [Infinity, false],
++    [-Infinity, false],
++  ] as const)('handles an add-mode refill interval of %s', (refillIntervalValue, expected) => {
++    expect(
++      isBalanceRefillDue({ ...record, refillIntervalValue }, new Date(record.lastRefill)),
++    ).toBe(expected);
++  });
++
++  it.each([0, -1, Number.MAX_SAFE_INTEGER, NaN, Infinity, -Infinity])(
++    'is not due in reset mode for a refill interval of %s',
++    (refillIntervalValue) => {
++      expect(isBalanceRefillDue({ ...record, refillMode: 'reset', refillIntervalValue }, now)).toBe(
++        false,
++      );
++    },
++  );
++
++  it.each([0, -1, Number.MAX_SAFE_INTEGER, NaN, Infinity, -Infinity])(
++    'is not due for an anchored refill interval of %s',
++    (refillIntervalValue) => {
++      expect(
++        isBalanceRefillDue(
++          {
++            ...record,
++            refillIntervalValue,
++            refillAnchor: '2026-05-01T16:00:00.000Z',
++          },
++          now,
++        ),
++      ).toBe(false);
++    },
++  );
+ });

@@ -1,0 +1,34 @@
+# No package is built from this repository. This file only configures the
+# tools that check it: ruff (lint and format) and pytest.
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+# Recorded runs of the local loop: other people's code, kept as it was written.
+extend-exclude = ["examples/local-loop/deliveries", "work"]
+# The session scripts are Python without a suffix: they are commands inside a workspace.
+extend-include = [
+  "template/sandbox/session-check",
+  "template/sandbox/session-deliver",
+  "template/sandbox/session-plan",
+  "template/sandbox/session-request",
+  "template/sandbox/session-spend",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = [
+  "E501",  # line length is the formatter's business
+  "UP031", # %-formatting is this code's house style, used consistently
+  "S310",  # urllib with URLs that come from the operator's own environment
+  "S603", "S607",  # the scripts run git, tmux and curl by name, on purpose
+  "S108",  # /tmp inside a sandbox that is thrown away with the workspace
+  "S101",  # asserts in tests
+  "S105", "S106",  # placeholder credentials such as "vault-managed"
+]
+
+[tool.ruff.lint.per-file-ignores]
+"template/sandbox/*" = ["S104", "S110", "S112", "S311", "S314", "S324", "S602", "S605", "S113"]
+"tests/*" = ["S"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

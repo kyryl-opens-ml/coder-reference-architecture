@@ -1,0 +1,11 @@
+
+work/LibreChat/api/server/utils/files.spec.js
+  20:86  error  Replace `⏎········'REPORT.TXT',⏎······` with `'REPORT.TXT'`                                                                                                                 prettier/prettier
+  69:9   error  Replace `"attachment;·filename=\"download\";·filename*=UTF-8''download"` with `'attachment;·filename="download";·filename*=UTF-8\'\'download'`                              prettier/prettier
+  75:9   error  Replace `"attachment;·filename=\"download\";·filename*=UTF-8''download"` with `'attachment;·filename="download";·filename*=UTF-8\'\'download'`                              prettier/prettier
+  81:9   error  Replace `"inline;·filename=\"report·final.txt\";·filename*=UTF-8''report%20final.txt"` with `'inline;·filename="report·final.txt";·filename*=UTF-8\'\'report%20final.txt'`  prettier/prettier
+  95:32  error  Replace `⏎········"filename*=UTF-8''caf%C3%A9-%E6%97%A5%E6%9C%AC%E8%AA%9E.txt",⏎······` with `"filename*=UTF-8''caf%C3%A9-%E6%97%A5%E6%9C%AC%E8%AA%9E.txt"`                 prettier/prettier
+
+✖ 5 problems (5 errors, 0 warnings)
+  5 errors and 0 warnings potentially fixable with the `--fix` option.
+

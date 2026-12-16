@@ -1,0 +1,9 @@
+⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login · Unset it to load your organization's connectors
+Claude Code doesn't recognize the model "kimi-k3.1-pro", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"kimi-k3.1-pro","query_source":"sdk"}
+## Summary
+- Added the requested `buildTree` unit spec without changing implementation code. The tree builder now lives in `packages/data-provider/src/messages.ts` and is exported through `librechat-data-provider`; `client/src/utils/buildTree.ts` currently contains only `groupIntoList`, so the spec imports the actual exported `buildTree`.
+- Files touched:
+  - `client/src/utils/__tests__/buildTree.spec.ts`
+- Coverage includes null and empty lists, lists containing undefined entries, parent/child/grandchild nesting and depths, orphan messages becoming roots, and preservation of children’s input order.
+- Proof: the added Jest spec covers every ticket acceptance criterion. I could not execute it in this file-only session; the harness must run the ticket’s test command.

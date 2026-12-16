@@ -1,0 +1,1 @@
+{"ticket":"04-format-latency-client.md","branch":"session/04-format-latency-client","model":"kimi-k3.1-pro","rounds":1,"proof_rc":0,"committed":"yes","verdict":"PASS","commit":"dd36cf2c0eb2264954648a439ee7dac0222706cd","files":"client/src/utils/__tests__/formatLatency.spec.ts client/src/utils/formatLatency.ts client/src/utils/index.ts "}

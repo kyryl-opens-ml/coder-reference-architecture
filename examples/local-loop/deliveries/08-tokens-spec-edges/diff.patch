@@ -1,0 +1,76 @@
+diff --git a/api/utils/tokens.spec.js b/api/utils/tokens.spec.js
+index b469906..ea9aacb 100644
+--- a/api/utils/tokens.spec.js
++++ b/api/utils/tokens.spec.js
+@@ -1,4 +1,19 @@
+ /** Note: No hard-coded values should be used in this file. */
++jest.mock(
++  'librechat-data-provider',
++  () => ({
++    EModelEndpoint: jest.requireActual('../../packages/data-provider/src/schemas').EModelEndpoint,
++    supportsContext1m: jest.requireActual('../../packages/data-provider/src/bedrock')
++      .supportsContext1m,
++    gptPointReleaseFamily: jest.requireActual('../../packages/data-provider/src/families')
++      .gptPointReleaseFamily,
++  }),
++  { virtual: true },
++);
++jest.mock('@librechat/api', () => jest.requireActual('../../packages/api/src/utils/tokens'), {
++  virtual: true,
++});
++
+ const { EModelEndpoint } = require('librechat-data-provider');
+ const {
+   maxTokensMap,
+@@ -2111,3 +2126,51 @@ describe('Mistral Model Tests', () => {
+     });
+   });
+ });
++
++describe('model matching edge cases', () => {
++  const openAIMaxTokens = maxTokensMap[EModelEndpoint.openAI];
++  const knownModelName = 'gpt-4-32k';
++  const vendorPrefixedModelName = `openai/${knownModelName}`;
++  const unknownVendorPrefixedModelName = 'unknown-vendor/unknown-model';
++
++  describe('matchModelName', () => {
++    it('should preserve an unknown vendor-prefixed model name', () => {
++      expect(matchModelName(unknownVendorPrefixedModelName)).toBe(unknownVendorPrefixedModelName);
++    });
++
++    it('should match a vendor-prefixed model to an exported map key', () => {
++      expect(openAIMaxTokens[knownModelName]).toBeDefined();
++      expect(matchModelName(vendorPrefixedModelName)).toBe(knownModelName);
++    });
++
++    it('should preserve an empty model name', () => {
++      expect(matchModelName('')).toBe('');
++    });
++
++    it('should return undefined for wrong input types', () => {
++      [undefined, null, 123, true, false, {}, []].forEach((input) => {
++        expect(matchModelName(input)).toBeUndefined();
++      });
++    });
++  });
++
++  describe('getModelMaxTokens', () => {
++    it('should return undefined for an unknown vendor-prefixed model name', () => {
++      expect(getModelMaxTokens(unknownVendorPrefixedModelName)).toBeUndefined();
++    });
++
++    it('should use the exported map value for a vendor-prefixed model', () => {
++      expect(getModelMaxTokens(vendorPrefixedModelName)).toBe(openAIMaxTokens[knownModelName]);
++    });
++
++    it('should return undefined for an empty model name', () => {
++      expect(getModelMaxTokens('')).toBeUndefined();
++    });
++
++    it('should return undefined for wrong input types', () => {
++      [undefined, null, 123, true, false, {}, []].forEach((input) => {
++        expect(getModelMaxTokens(input)).toBeUndefined();
++      });
++    });
++  });
++});

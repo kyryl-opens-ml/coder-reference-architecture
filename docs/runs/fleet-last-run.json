@@ -1,0 +1,1379 @@
+{
+ "at": "2026-11-29T22:12:49-0500",
+ "coder": "https://coder-production-482595f1.up.railway.app",
+ "people": [
+  {
+   "user": "sim-ava",
+   "role": "Marketing lead",
+   "workspace": "aurora",
+   "plan": "whitelabel",
+   "brand": "Aurora Assist",
+   "harnesses": "claude",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-ava-aurora-70a7c925",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "W1",
+     "title": "Rename the product to Aurora Assist",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W2",
+     "title": "Put Aurora Assist's logo in place",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W3",
+     "title": "A welcome banner from Aurora Assist for every visitor",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "W1",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 143,
+     "cost": 0.0186,
+     "calls": 24,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W2",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 118,
+     "cost": 0.0162,
+     "calls": 11,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W3",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 108,
+     "cost": 0.0184,
+     "calls": 18,
+     "reason": "",
+     "files": 0
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 4,
+   "report_spend": 0.05327395000000001,
+   "gateway": {
+    "spend": 0.05327395000000001,
+    "budget": 3.0,
+    "owner": "sim-ava"
+   },
+   "traces": {
+    "count": 7,
+    "cost": 0.0533,
+    "users": [
+     "",
+     "sim-ava"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-ava-aurora-70a7c925"
+    ],
+    "by": [
+     {
+      "harness": "claude",
+      "ticket": "w1",
+      "model": "glm-5.3-flash",
+      "calls": 34,
+      "cost": 0.0186
+     },
+     {
+      "harness": "claude",
+      "ticket": "w2",
+      "model": "glm-5.3-flash",
+      "calls": 21,
+      "cost": 0.0162
+     },
+     {
+      "harness": "claude",
+      "ticket": "w3",
+      "model": "glm-5.3-flash",
+      "calls": 29,
+      "cost": 0.0184
+     },
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "Aurora Assist",
+    "banner": "Welcome to Aurora Assist",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-ben",
+   "role": "Support engineer",
+   "workspace": "support-tools",
+   "plan": "features",
+   "brand": "Northwind Chat",
+   "harnesses": "codex",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-ben-support-tools-bf394555",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "F1",
+     "title": "A version endpoint",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F2",
+     "title": "Health details for operations",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F3",
+     "title": "A request id on every API response",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "F1",
+     "kind": "ticket",
+     "harness": "codex",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 239,
+     "cost": 0.3533,
+     "calls": 15,
+     "reason": "",
+     "files": 6
+    },
+    {
+     "ticket": "F2",
+     "kind": "ticket",
+     "harness": "codex",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 326,
+     "cost": 0.459,
+     "calls": 26,
+     "reason": "",
+     "files": 6
+    },
+    {
+     "ticket": "F3",
+     "kind": "ticket",
+     "harness": "codex",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 57,
+     "cost": 0.1107,
+     "calls": 9,
+     "reason": "",
+     "files": 1
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 15,
+   "report_spend": 0.922959948,
+   "gateway": {
+    "spend": 0.922959948,
+    "budget": 3.0,
+    "owner": "sim-ben"
+   },
+   "traces": {
+    "count": 7,
+    "cost": 0.923,
+    "users": [
+     "",
+     "sim-ben"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-ben-support-tools-bf394555"
+    ],
+    "by": [
+     {
+      "harness": "codex",
+      "ticket": "f1",
+      "model": "kimi-k3.1-pro",
+      "calls": 24,
+      "cost": 0.3533
+     },
+     {
+      "harness": "codex",
+      "ticket": "f2",
+      "model": "kimi-k3.1-pro",
+      "calls": 41,
+      "cost": 0.459
+     },
+     {
+      "harness": "codex",
+      "ticket": "f3",
+      "model": "kimi-k3.1-pro",
+      "calls": 12,
+      "cost": 0.1107
+     },
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-chloe",
+   "role": "Frontend developer",
+   "workspace": "helio-signin",
+   "plan": "frontend",
+   "brand": "Helio Desk",
+   "harnesses": "opencode",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-chloe-helio-signin-03518b6d",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "U1",
+     "title": "The sign-in page says Helio Desk",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "U1",
+     "kind": "ticket",
+     "harness": "opencode",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 80,
+     "cost": 0.1467,
+     "calls": 11,
+     "reason": "",
+     "files": 1
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 7,
+   "report_spend": 0.146733188,
+   "gateway": {
+    "spend": 0.146733188,
+    "budget": 3.0,
+    "owner": "sim-chloe"
+   },
+   "traces": {
+    "count": 5,
+    "cost": 0.1467,
+    "users": [
+     "",
+     "sim-chloe"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-chloe-helio-signin-03518b6d"
+    ],
+    "by": [
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "opencode",
+      "ticket": "u1",
+      "model": "kimi-k3.1-pro",
+      "calls": 17,
+      "cost": 0.1467
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-dan",
+   "role": "Platform engineer",
+   "workspace": "onboarding",
+   "plan": "baseline",
+   "brand": "Northwind Chat",
+   "harnesses": "qwen",
+   "model": "qwen3.8-max",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-dan-onboarding-872c6b71",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "T1",
+     "title": "Trace the save-message path",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "T2",
+     "title": "Add a smoke test",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "T3",
+     "title": "Document the stack",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "T1",
+     "kind": "ticket",
+     "harness": "qwen",
+     "model": "qwen3.8-max",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 435,
+     "cost": 0.4929,
+     "calls": 32,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "T2",
+     "kind": "ticket",
+     "harness": "qwen",
+     "model": "qwen3.8-max",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 200,
+     "cost": 0.1873,
+     "calls": 14,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "T3",
+     "kind": "ticket",
+     "harness": "qwen",
+     "model": "qwen3.8-max",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 158,
+     "cost": 0.3638,
+     "calls": 16,
+     "reason": "",
+     "files": 1
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 146,
+   "report_spend": 1.043947826,
+   "gateway": {
+    "spend": 1.043947826,
+    "budget": 3.0,
+    "owner": "sim-dan"
+   },
+   "traces": {
+    "count": 7,
+    "cost": 1.0439,
+    "users": [
+     "",
+     "sim-dan"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-dan-onboarding-872c6b71"
+    ],
+    "by": [
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "qwen",
+      "ticket": "t1",
+      "model": "qwen3.8-max",
+      "calls": 59,
+      "cost": 0.4929
+     },
+     {
+      "harness": "qwen",
+      "ticket": "t2",
+      "model": "qwen3.8-max",
+      "calls": 22,
+      "cost": 0.1873
+     },
+     {
+      "harness": "qwen",
+      "ticket": "t3",
+      "model": "qwen3.8-max",
+      "calls": 22,
+      "cost": 0.3638
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-emma",
+   "role": "Brand designer",
+   "workspace": "verde",
+   "plan": "whitelabel",
+   "brand": "Verde Help",
+   "harnesses": "pi",
+   "model": "deepseek-v4-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-emma-verde-0776128f",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "W1",
+     "title": "Rename the product to Verde Help",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W2",
+     "title": "Put Verde Help's logo in place",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W3",
+     "title": "A welcome banner from Verde Help for every visitor",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "W1",
+     "kind": "ticket",
+     "harness": "pi",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 79,
+     "cost": 0.021,
+     "calls": 6,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W2",
+     "kind": "ticket",
+     "harness": "pi",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 53,
+     "cost": 0.0289,
+     "calls": 4,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W3",
+     "kind": "ticket",
+     "harness": "pi",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 420,
+     "cost": 0.132,
+     "calls": 14,
+     "reason": "",
+     "files": 0
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 4,
+   "report_spend": 0.181945478,
+   "gateway": {
+    "spend": 0.181945478,
+    "budget": 3.0,
+    "owner": "sim-emma"
+   },
+   "traces": {
+    "count": 7,
+    "cost": 0.1819,
+    "users": [
+     "",
+     "sim-emma"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-emma-verde-0776128f"
+    ],
+    "by": [
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "pi",
+      "ticket": "w1",
+      "model": "deepseek-v4-pro",
+      "calls": 10,
+      "cost": 0.021
+     },
+     {
+      "harness": "pi",
+      "ticket": "w2",
+      "model": "deepseek-v4-pro",
+      "calls": 9,
+      "cost": 0.0289
+     },
+     {
+      "harness": "pi",
+      "ticket": "w3",
+      "model": "deepseek-v4-pro",
+      "calls": 30,
+      "cost": 0.132
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 3,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "Verde Help",
+    "banner": "Welcome to Verde Help",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-finn",
+   "role": "Backend developer",
+   "workspace": "api-work",
+   "plan": "features",
+   "brand": "Northwind Chat",
+   "harnesses": "prime-agent",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-finn-api-work-ff7f9da6",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "F1",
+     "title": "A version endpoint",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F2",
+     "title": "Health details for operations",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F3",
+     "title": "A request id on every API response",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "F1",
+     "kind": "ticket",
+     "harness": "prime-agent",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 330,
+     "cost": 0.6708,
+     "calls": 36,
+     "reason": "",
+     "files": 6
+    },
+    {
+     "ticket": "F2",
+     "kind": "ticket",
+     "harness": "prime-agent",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 179,
+     "cost": 0.5387,
+     "calls": 29,
+     "reason": "",
+     "files": 5
+    },
+    {
+     "ticket": "F3",
+     "kind": "ticket",
+     "harness": "prime-agent",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 109,
+     "cost": 0.2313,
+     "calls": 12,
+     "reason": "",
+     "files": 1
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 17,
+   "report_spend": 1.440836868,
+   "gateway": {
+    "spend": 1.440836868,
+    "budget": 3.0,
+    "owner": "sim-finn"
+   },
+   "traces": {
+    "count": 7,
+    "cost": 1.4408,
+    "users": [
+     "",
+     "sim-finn"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-finn-api-work-ff7f9da6"
+    ],
+    "by": [
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "prime-agent",
+      "ticket": "f1",
+      "model": "kimi-k3.1-pro",
+      "calls": 58,
+      "cost": 0.6708
+     },
+     {
+      "harness": "prime-agent",
+      "ticket": "f2",
+      "model": "kimi-k3.1-pro",
+      "calls": 42,
+      "cost": 0.5387
+     },
+     {
+      "harness": "prime-agent",
+      "ticket": "f3",
+      "model": "kimi-k3.1-pro",
+      "calls": 23,
+      "cost": 0.2313
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-gia",
+   "role": "Founder on a budget",
+   "workspace": "pico",
+   "plan": "whitelabel",
+   "brand": "Pico Chat",
+   "harnesses": "opencode",
+   "model": "glm-5.3-flash",
+   "run_mode": "autonomous",
+   "budget": 2,
+   "state": "idle",
+   "alias": "ws-sim-gia-pico-2fb7b247",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "W1",
+     "title": "Rename the product to Pico Chat",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W2",
+     "title": "Put Pico Chat's logo in place",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "W3",
+     "title": "A welcome banner from Pico Chat for every visitor",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "W1",
+     "kind": "ticket",
+     "harness": "opencode",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 104,
+     "cost": 0.0028,
+     "calls": 8,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W2",
+     "kind": "ticket",
+     "harness": "opencode",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 33,
+     "cost": 0.0031,
+     "calls": 6,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "W3",
+     "kind": "ticket",
+     "harness": "opencode",
+     "model": "glm-5.3-flash",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 187,
+     "cost": 0.0074,
+     "calls": 8,
+     "reason": "",
+     "files": 0
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 13,
+   "report_spend": 0.013319632,
+   "gateway": {
+    "spend": 0.013319632,
+    "budget": 2.0,
+    "owner": "sim-gia"
+   },
+   "traces": {
+    "count": 9,
+    "cost": 0.0133,
+    "users": [
+     "",
+     "sim-gia"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-gia-pico-2fb7b247"
+    ],
+    "by": [
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "opencode",
+      "ticket": "w1",
+      "model": "glm-5.3-flash",
+      "calls": 16,
+      "cost": 0.0028
+     },
+     {
+      "harness": "opencode",
+      "ticket": "w2",
+      "model": "glm-5.3-flash",
+      "calls": 9,
+      "cost": 0.0031
+     },
+     {
+      "harness": "opencode",
+      "ticket": "w3",
+      "model": "glm-5.3-flash",
+      "calls": 15,
+      "cost": 0.0074
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 5,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "Pico Chat",
+    "banner": "Welcome to Pico Chat",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-hugo",
+   "role": "Operations, drives by hand",
+   "workspace": "ops-features",
+   "plan": "features",
+   "brand": "Northwind Chat",
+   "harnesses": "claude",
+   "model": "deepseek-v4-pro",
+   "run_mode": "interactive",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-hugo-ops-features-4b7ffc67",
+   "verdict": "PASS",
+   "tickets": [
+    {
+     "id": "F1",
+     "title": "A version endpoint",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F2",
+     "title": "Health details for operations",
+     "kind": "ticket",
+     "done": true
+    },
+    {
+     "id": "F3",
+     "title": "A request id on every API response",
+     "kind": "ticket",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "F1",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 121,
+     "cost": 0.0907,
+     "calls": 15,
+     "reason": "",
+     "files": 3
+    },
+    {
+     "ticket": "F2",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 73,
+     "cost": 0.0619,
+     "calls": 11,
+     "reason": "",
+     "files": 1
+    },
+    {
+     "ticket": "F3",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "deepseek-v4-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 49,
+     "cost": 0.046,
+     "calls": 8,
+     "reason": "",
+     "files": 1
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 2,
+   "report_spend": 0.198699464,
+   "gateway": {
+    "spend": 0.198699464,
+    "budget": 3.0,
+    "owner": "sim-hugo"
+   },
+   "traces": {
+    "count": 5,
+    "cost": 0.1987,
+    "users": [
+     "",
+     "sim-hugo"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-hugo-ops-features-4b7ffc67"
+    ],
+    "by": [
+     {
+      "harness": "claude",
+      "ticket": "f1",
+      "model": "deepseek-v4-pro",
+      "calls": 24,
+      "cost": 0.0907
+     },
+     {
+      "harness": "claude",
+      "ticket": "f2",
+      "model": "deepseek-v4-pro",
+      "calls": 16,
+      "cost": 0.0619
+     },
+     {
+      "harness": "claude",
+      "ticket": "f3",
+      "model": "deepseek-v4-pro",
+      "calls": 12,
+      "cost": 0.046
+     },
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 1,
+      "cost": 0.0
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 1,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-iris",
+   "role": "Product manager, not an engineer",
+   "workspace": "iris-notes",
+   "plan": "none",
+   "brand": "Iris Notes",
+   "harnesses": "claude,codex,opencode",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 3,
+   "state": "idle",
+   "alias": "ws-sim-iris-iris-notes-b3fb3763",
+   "verdict": "no plan",
+   "tickets": [
+    {
+     "id": "R1",
+     "title": "Call the product Iris Notes everywhere a visitor can see its name, ...",
+     "kind": "request",
+     "done": true
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "R1",
+     "kind": "request",
+     "harness": "claude",
+     "model": "kimi-k3.1-pro",
+     "verdict": "PASS",
+     "rounds": 1,
+     "seconds": 368,
+     "cost": 0.4921,
+     "calls": 23,
+     "reason": "",
+     "files": 3
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": true,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 4,
+   "report_spend": 0.4921064480000001,
+   "gateway": {
+    "spend": 0.4921064480000001,
+    "budget": 3.0,
+    "owner": "sim-iris"
+   },
+   "traces": {
+    "count": 5,
+    "cost": 0.4921,
+    "users": [
+     "",
+     "sim-iris"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-iris-iris-notes-b3fb3763"
+    ],
+    "by": [
+     {
+      "harness": "claude",
+      "ticket": "r1",
+      "model": "kimi-k3.1-pro",
+      "calls": 40,
+      "cost": 0.4921
+     },
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 2,
+      "cost": 0.0
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 2,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "Iris Notes",
+    "banner": "Hello from Iris Notes.",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  },
+  {
+   "user": "sim-jack",
+   "role": "Intern with a small allowance",
+   "workspace": "tiny-budget",
+   "plan": "baseline",
+   "brand": "Northwind Chat",
+   "harnesses": "claude,codex,opencode",
+   "model": "kimi-k3.1-pro",
+   "run_mode": "autonomous",
+   "budget": 0.15,
+   "state": "idle",
+   "alias": "ws-sim-jack-tiny-budget-ba51ff8b",
+   "verdict": "open",
+   "tickets": [
+    {
+     "id": "T1",
+     "title": "Trace the save-message path",
+     "kind": "ticket",
+     "done": false
+    },
+    {
+     "id": "T2",
+     "title": "Add a smoke test",
+     "kind": "ticket",
+     "done": false
+    },
+    {
+     "id": "T3",
+     "title": "Document the stack",
+     "kind": "ticket",
+     "done": false
+    }
+   ],
+   "deliveries": [
+    {
+     "ticket": "T1",
+     "kind": "ticket",
+     "harness": "claude",
+     "model": "kimi-k3.1-pro",
+     "verdict": "FAIL",
+     "rounds": 2,
+     "seconds": 81,
+     "cost": 0.1622,
+     "calls": 22,
+     "reason": "the gateway refused the calls: the workspace is over its budget",
+     "files": 0
+    }
+   ],
+   "checks": {
+    "product": true,
+    "gateway": false,
+    "allowlist": true,
+    "boundary": true,
+    "provider": true,
+    "secrets": true
+   },
+   "egress_denied": 4,
+   "report_spend": 0.162168984,
+   "gateway": {
+    "spend": 0.162168984,
+    "budget": 0.15,
+    "owner": "sim-jack"
+   },
+   "traces": {
+    "count": 17,
+    "cost": 0.1622,
+    "users": [
+     "",
+     "sim-jack"
+    ],
+    "sessions": [
+     "",
+     "ws-sim-jack-tiny-budget-ba51ff8b"
+    ],
+    "by": [
+     {
+      "harness": "claude",
+      "ticket": "t1",
+      "model": "kimi-k3.1-pro",
+      "calls": 15,
+      "cost": 0.1622
+     },
+     {
+      "harness": "litellm-acompletion",
+      "ticket": "-",
+      "model": "?",
+      "calls": 3,
+      "cost": 0.0
+     },
+     {
+      "harness": "litellm-anthropic_messages",
+      "ticket": "-",
+      "model": "?",
+      "calls": 12,
+      "cost": 0.0
+     },
+     {
+      "harness": "session-check",
+      "ticket": "-",
+      "model": "glm-5.3-flash",
+      "calls": 1,
+      "cost": 0.0
+     }
+    ]
+   },
+   "product": {
+    "config": 200,
+    "app_title": "LibreChat",
+    "banner": "",
+    "page": 200,
+    "base_href": true,
+    "sign_in": 200,
+    "endpoints": [
+     "Router",
+     "agents"
+    ]
+   }
+  }
+ ]
+}

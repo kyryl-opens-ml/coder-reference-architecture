@@ -1,0 +1,6 @@
+PASS server/utils/files.spec.js
+
+Test Suites: 1 passed, 1 total
+Tests:       34 passed, 34 total
+Snapshots:   0 total
+Time:        0.664 s

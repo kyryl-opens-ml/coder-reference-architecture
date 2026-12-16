@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Nothing here deploys or needs a secret: every job reads the checkout only.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (Python, shell, Terraform)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - run: make lint
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - run: make test
+
+  template:
+    name: Templates are valid Terraform
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - run: make validate
+
+  image:
+    name: The Coder image builds and runs as a user
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      # The build itself fails on a wrong checksum or a version other than the pinned one.
+      - run: docker build -t coder-control-plane control-plane/coder
+      - name: The image has the pinned versions, and the server's account is not root
+        run: |
+          pinned() { sed -n "s/^ARG $1=//p" control-plane/coder/Dockerfile; }
+          docker run --rm --entrypoint sh \
+            -e WANT_CODER="$(pinned CODER_VERSION)" -e WANT_TERRAFORM="$(pinned TERRAFORM_VERSION)" -e WANT_MODAL="$(pinned MODAL_VERSION)" \
+            coder-control-plane -c '
+              set -eu
+              coder version | grep -F "v$WANT_CODER"
+              terraform version | grep -F "v$WANT_TERRAFORM"
+              python3 -c "import modal, os, sys; print(\"modal\", modal.__version__); sys.exit(modal.__version__ != os.environ[\"WANT_MODAL\"])"
+              test "$(id -u)" != 0
+            '
+
+  secrets:
+    name: No secret in the history
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --no-banner --redact --exit-code 1

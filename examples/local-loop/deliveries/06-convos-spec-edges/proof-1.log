@@ -1,0 +1,19 @@
+FAIL src/utils/convos.spec.ts
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'src/utils/convos.spec.ts'
+
+      1 | import { QueryClient, InfiniteData } from '@tanstack/react-query';
+    > 2 | import { EModelEndpoint, UNSEEN_REPLY_WATERMARK } from 'librechat-data-provider';
+        | ^
+      3 | import type { TConversation } from 'librechat-data-provider';
+      4 | import type { ConversationCursorData } from './convos';
+      5 | import {
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (src/utils/convos.spec.ts:2:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        2.97 s

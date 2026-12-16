@@ -1,0 +1,20 @@
+[
+  {
+    "id": "T1",
+    "title": "Trace the save-message path",
+    "task": "Write /opt/LibreChat/docs/agent-notes/save-message.md: name the exact file and function where new chat messages are written to MongoDB, with line references.",
+    "check": "test -s /opt/LibreChat/docs/agent-notes/save-message.md"
+  },
+  {
+    "id": "T2",
+    "title": "Add a smoke test",
+    "task": "Create /opt/LibreChat/scripts/demo-smoke.sh: a bash script that fails unless LibreChat answers on :3080 and MongoDB is up. Make it executable and passing.",
+    "check": "bash /opt/LibreChat/scripts/demo-smoke.sh"
+  },
+  {
+    "id": "T3",
+    "title": "Document the stack",
+    "task": "Write /opt/LibreChat/STACK.md: one section per service in this workspace (LibreChat, MongoDB, the LLM gateway on :8099) saying what it does and how it is wired.",
+    "check": "grep -qi mongodb /opt/LibreChat/STACK.md"
+  }
+]

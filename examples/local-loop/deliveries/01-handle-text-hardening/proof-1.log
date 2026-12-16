@@ -1,0 +1,25 @@
+FAIL server/utils/__tests__/handleText.spec.js
+  ● Test suite failed to run
+
+    Cannot find module 'librechat-data-provider' from 'server/utils/handleText.js'
+
+    Require stack:
+      server/utils/handleText.js
+      server/utils/__tests__/handleText.spec.js
+
+       8 |   defaultAssistantsVersion,
+       9 |   defaultAgentCapabilities,
+    > 10 | } = require('librechat-data-provider');
+         |     ^
+      11 | const { sendEvent, isUserProvided } = require('@librechat/api');
+      12 |
+      13 | const addSpaceIfNeeded = (text) => {
+
+      at Resolver._throwModNotFoundError (../node_modules/jest/node_modules/jest-resolve/build/index.js:863:11)
+      at Object.require (server/utils/handleText.js:10:5)
+      at Object.require (server/utils/__tests__/handleText.spec.js:1:20)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        1.238 s

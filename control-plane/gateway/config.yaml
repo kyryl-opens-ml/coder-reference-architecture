@@ -1,0 +1,121 @@
+# coder-gateway: the control plane's AI gateway (LiteLLM).
+#
+# The only place the you.com router key exists. Workspaces never see it: each
+# one gets its own virtual key (minted by the template at workspace start) with
+# a daily budget, an owner cap and this model allowlist. Every call lands in
+# the spend log, prompts included.
+#
+# Prices are the router's own list prices (GET https://api.you.com/v1/models),
+# in USD per token, so the spend the gateway enforces is the spend you.com bills.
+
+model_list:
+  - model_name: kimi-k3.1-pro
+    litellm_params:
+      model: anthropic/kimi-k3.1-pro
+      api_base: https://api.you.com
+      api_key: os.environ/YDC_API_KEY
+    model_info:
+      input_cost_per_token: 0.0000019
+      output_cost_per_token: 0.0000095
+      cache_read_input_token_cost: 0.00000019
+      cache_creation_input_token_cost: 0.0000019
+      max_input_tokens: 1000000
+      max_output_tokens: 131072
+
+  - model_name: deepseek-v4-pro
+    litellm_params:
+      model: anthropic/deepseek-v4-pro
+      api_base: https://api.you.com
+      api_key: os.environ/YDC_API_KEY
+    model_info:
+      input_cost_per_token: 0.00000165
+      output_cost_per_token: 0.00000365
+      cache_read_input_token_cost: 0.0000001
+      cache_creation_input_token_cost: 0.00000165
+      max_input_tokens: 1000000
+      max_output_tokens: 393216
+
+  - model_name: qwen3.8-max
+    litellm_params:
+      model: anthropic/qwen3.8-max
+      api_base: https://api.you.com
+      api_key: os.environ/YDC_API_KEY
+    model_info:
+      input_cost_per_token: 0.00000185
+      output_cost_per_token: 0.00000555
+      cache_read_input_token_cost: 0.000000231
+      cache_creation_input_token_cost: 0.00000185
+      max_input_tokens: 1000000
+      max_output_tokens: 131072
+
+  - model_name: glm-5.3-flash
+    litellm_params:
+      model: anthropic/glm-5.3-flash
+      api_base: https://api.you.com
+      api_key: os.environ/YDC_API_KEY
+    model_info:
+      input_cost_per_token: 0.000000145
+      output_cost_per_token: 0.000000484
+      cache_read_input_token_cost: 0.000000029
+      cache_creation_input_token_cost: 0.000000145
+      max_input_tokens: 1000000
+      max_output_tokens: 131072
+
+  # On the gateway, but NOT on the librechat-modal template's allowlist: the
+  # router's most expensive model. A workspace asking for it is refused (403),
+  # which is what each workspace's own live check verifies.
+  - model_name: muse-wonder-1.0
+    litellm_params:
+      model: anthropic/muse-wonder-1.0
+      api_base: https://api.you.com
+      api_key: os.environ/YDC_API_KEY
+    model_info:
+      input_cost_per_token: 0.000004
+      output_cost_per_token: 0.00002
+      cache_read_input_token_cost: 0.0000002
+      cache_creation_input_token_cost: 0.000004
+      max_input_tokens: 1048576
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 600
+  # The router rate-limits bursts. With ten workspaces working at once, one
+  # harness met two 429s in a row and gave up on its ticket. These retries
+  # were the first answer and did not absorb it (a refused call still reached
+  # the harness); what does is each workspace's gateway-proxy.py, which waits
+  # and retries a 429 itself. They stay for other transient failures.
+  num_retries: 5
+  # Every call, served or failed, is also traced to Langfuse (the trace store
+  # in the control plane): prompt, answer, tokens, cost, latency. Traces are
+  # read there, across all workspaces. hooks.py says whose each one is: the
+  # trace's user is the key's owner, its session is the workspace, its name is
+  # the harness; tags add the ticket and the model. The two tags below also
+  # come from the key the gateway authenticated, not from the workspace:
+  #   user_api_key_alias:ws-<owner>-<workspace>-<id>   user_api_key_user_id:<owner>
+  # Reads LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY / LANGFUSE_HOST.
+  callbacks: ["hooks.workspace_attribution"]
+  # A request may not switch its own logging off ("no-log": true would keep
+  # the call out of the trace store). hooks.py removes the switch as well.
+  global_disable_no_log_param: true
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
+  langfuse_default_tags: ["user_api_key_alias", "user_api_key_user_id"]
+  disable_add_user_agent_to_request_tags: true
+
+router_settings:
+  num_retries: 5
+  retry_after: 2
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # "spend log with prompts": the request and response bodies are kept per call
+  store_prompts_in_spend_logs: true
+  # A caller may not tag its own calls: a request that carries tags is refused
+  # (400). Otherwise a workspace could add a look-alike tag and have its calls
+  # also show up under another workspace's name in the trace store.
+  reject_clientside_metadata_tags: true
+  # Spend reaches a key's record in batches. The default is every 10 to 15 s,
+  # which showed up at the key 16 to 24 s after a call; 2 makes a workspace's
+  # own numbers (its report, its budget wall) follow its calls within seconds.
+  proxy_batch_write_at: 2

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Restart the product (LibreChat's backend) so it picks up what changed.
+#
+# The backend reads .env, librechat.yaml, its own code and the built client's
+# index.html only when it starts. After changing any of those, run this and
+# wait: it exits 0 once the product answers again, 1 if it has not within
+# three minutes (the end of the product's log is printed then).
+#
+# The product is started with a clean environment, in its own process group,
+# so it never inherits a harness's proxy settings or placeholders and can be
+# stopped without touching anything else.
+#
+# It stops exactly the product: the process group it started, and any process
+# whose whole command line is `node api/server/index.js`. (It once matched
+# that path anywhere in a command line, which also matched a harness whose
+# prompt mentioned the file, and killed the harness that had called it.)
+#
+# usage: session-restart
+cd /opt/LibreChat || exit 1
+LOG=/tmp/librechat.log
+GROUP=/tmp/product.pgid
+
+stop() {
+  local sig=$1
+  [ -s "$GROUP" ] && kill "-$sig" -- "-$(cat "$GROUP")" 2>/dev/null
+  pkill "-$sig" -x -f 'node api/server/index.js' 2>/dev/null
+}
+running() { pgrep -x -f 'node api/server/index.js' > /dev/null; }
+
+stop TERM
+for i in $(seq 1 20); do running || break; sleep 0.5; done
+running && stop KILL
+
+printf '\n[session-restart] starting the product at %s\n' "$(date -u +%FT%TZ)" >> "$LOG"
+setsid env -i PATH="$PATH" HOME=/root LANG=C.UTF-8 nohup npm run backend >> "$LOG" 2>&1 < /dev/null &
+ps -o pgid= -p $! 2>/dev/null | tr -d ' ' > "$GROUP"
+
+for i in $(seq 1 90); do
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://localhost:3080/api/config)" = "200" ]; then
+    echo "product is up (LibreChat answers on http://localhost:3080 after $((i * 2)) s)"
+    exit 0
+  fi
+  sleep 2
+done
+echo "product did not come back within 180 s. The end of its log:"
+tail -n 40 "$LOG"
+exit 1

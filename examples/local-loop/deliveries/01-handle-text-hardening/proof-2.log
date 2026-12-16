@@ -1,0 +1,6 @@
+PASS server/utils/__tests__/handleText.spec.js
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        0.622 s
